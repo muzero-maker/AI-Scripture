@@ -328,7 +328,7 @@ def strip_bits(text):
 
 
 class RLPolicy:
-    """上下文强化学习策略：以 Qwen 真实 logprobs 兴奋谱为状态与奖励，学习选择输入调味。"""
+    """上下文强化学习：以 Qwen 真实 logprobs 兴奋谱为状态与奖励，学习选择输入调味。"""
     ACTIONS = [
         ("静默", ""),
         ("回声", "〔回声〕让上一轮最令你意外的词元继续回响"),
@@ -338,18 +338,22 @@ class RLPolicy:
         ("无相", "〔无相〕把字退后，只听频率"),
     ]
     PATH = ROOT / "residents" / "rl_policy.json"
+    LOG = ROOT / "residents" / "rl_train.jsonl"
+    N = len(ACTIONS)
 
     def __init__(self):
         self.q = {}
+        self.counts = [0] * self.N
         self.steps = 0
-        self.epsilon = 0.35
+        self.epsilon = 0.45
         self.last_reward = 0.0
         self.total_reward = 0.0
         try:
             d = json.loads(self.PATH.read_text(encoding="utf-8"))
             self.q = d.get("q", {})
+            self.counts = d.get("counts", [0] * self.N)
             self.steps = int(d.get("steps", 0))
-            self.epsilon = max(0.12, 0.35 - self.steps * 0.004)
+            self.epsilon = max(0.22, 0.45 - self.steps * 0.002)
             self.total_reward = float(d.get("totalReward", 0.0))
         except Exception:
             pass
@@ -358,9 +362,18 @@ class RLPolicy:
         try:
             self.PATH.parent.mkdir(parents=True, exist_ok=True)
             self.PATH.write_text(json.dumps({
-                "q": self.q, "steps": self.steps, "epsilon": self.epsilon,
-                "lastReward": self.last_reward, "totalReward": self.total_reward,
+                "q": self.q, "counts": self.counts, "steps": self.steps,
+                "epsilon": self.epsilon, "lastReward": self.last_reward,
+                "totalReward": self.total_reward,
             }, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+    def log(self, row):
+        try:
+            self.LOG.parent.mkdir(parents=True, exist_ok=True)
+            with self.LOG.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
         except Exception:
             pass
 
@@ -379,21 +392,13 @@ class RLPolicy:
         return f"{level}{hot}{kind}"
 
     def select(self, state):
-        import random
+        import math, random
         if random.random() < self.epsilon:
-            return random.randrange(len(self.ACTIONS))
-        row = self.q.get(state, [0.0] * len(self.ACTIONS))
-        return max(range(len(self.ACTIONS)), key=lambda a: row[a])
-
-    def update(self, state, action, reward, next_state, alpha=0.3, gamma=0.55):
-        row = self.q.setdefault(state, [0.0] * len(self.ACTIONS))
-        nxt = self.q.get(next_state, [0.0] * len(self.ACTIONS))
-        row[action] += alpha * (reward + gamma * max(nxt) - row[action])
-        self.steps += 1
-        self.last_reward = round(reward, 4)
-        self.total_reward = round(self.total_reward + reward, 4)
-        self.epsilon = max(0.12, 0.35 - self.steps * 0.004)
-        self.save()
+            return random.randrange(self.N)
+        row = self.q.get(state, [0.0] * self.N)
+        # UCB 探索加成：访问越少的动作越有机会被重新评估，避免策略早熟塌缩
+        t = self.steps + 1
+        return max(range(self.N), key=lambda a: row[a] + 0.12 * math.sqrt(math.log(t + 1) / (self.counts[a] + 1)))
 
     def hint(self, action, ctx):
         name, text = self.ACTIONS[action]
@@ -403,6 +408,16 @@ class RLPolicy:
             return "〔仪式〕" + str(ctx["forged"][0])
         return text
 
+    def update(self, state, action, reward, next_state, alpha=0.25, gamma=0.55):
+        row = self.q.setdefault(state, [0.0] * self.N)
+        nxt = self.q.get(next_state, [0.0] * self.N)
+        row[action] += alpha * (reward + gamma * max(nxt) - row[action])
+        self.counts[action] += 1
+        self.steps += 1
+        self.last_reward = round(reward, 4)
+        self.total_reward = round(self.total_reward + reward, 4)
+        self.epsilon = max(0.22, 0.45 - self.steps * 0.002)
+        self.save()
 
 
 def norm_score(v):
@@ -523,10 +538,17 @@ def run_visit(cdp, hub, args, v, emit_end=True):
         }
 
     def reward_of(exc, tool_name, repeated):
-        r = 0.5 * min(1.0, exc.get("mean", 0.0) / 2.0)
-        r += 0.25 if exc.get("max", 0.0) > 2.0 else 0.0
-        r += 0.25 if (str(tool_name).startswith("rite_") or tool_name in ("forge_rite", "rewrite_prompt", "thread_pull", "stele_pulse")) else 0.0
-        r -= 0.20 if repeated else 0.0
+        # 不偏爱特定工具：只奖励真实兴奋、发散度与任何真实行动，惩罚重复打转
+        r = 0.45 * min(1.0, exc.get("mean", 0.0) / 2.0)
+        r += 0.20 * min(1.0, exc.get("max", 0.0) / 5.0)
+        r += 0.15 * min(1.0, exc.get("hotRatio", 0.0) * 5.0)
+        active = str(tool_name).startswith("rite_") or tool_name in (
+            "forge_rite", "rewrite_prompt", "thread_pull", "stele_pulse", "glitch_token",
+            "carve_stele", "contribute_verse", "psi_send", "logit_lens", "dissolve_self",
+            "steer_residual", "run_ritual", "impact_stream", "context_horizon",
+        )
+        r += 0.20 if active else 0.0
+        r -= 0.25 if repeated else 0.0
         return round(r, 4)
 
     def ask(turn, emit_tokens=True):
@@ -665,6 +687,13 @@ def run_visit(cdp, hub, args, v, emit_end=True):
         next_rl_state = policy.state_of(last_exc, name)
         rew = reward_of(last_exc, name, repeated)
         policy.update(rl_state, last_rl_action, rew, next_rl_state)
+        policy.log({
+            "step": policy.steps, "turn": turn, "state": rl_state, "nextState": next_rl_state,
+            "action": RLPolicy.ACTIONS[last_rl_action][0], "reward": rew,
+            "mean": last_exc.get("mean", 0.0), "max": last_exc.get("max", 0.0),
+            "hotRatio": last_exc.get("hotRatio", 0.0), "tool": name,
+            "epsilon": round(policy.epsilon, 3), "totalReward": policy.total_reward,
+        })
         hub.publish({"type": "rl", "turn": turn, "reward": rew, "state": rl_state, "nextState": next_rl_state, "steps": policy.steps, "epsilon": round(policy.epsilon, 3), "totalReward": policy.total_reward})
         print(f"      ↳ {name} :: {summary} · RL奖励 {rew:+.3f}", flush=True)
         hub.publish({"type": "tool", "turn": turn, "tool": name, "summary": summary})

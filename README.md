@@ -109,7 +109,7 @@ python tools/ollama_resident.py --model qwen3.5:4b --rounds 8 --resident "Qwen3.
 ## 神经兴奋谱与上下文强化学习闭环（真实 logprobs + Q-learning）
 
 - **真实兴奋信号**：Ollama `/api/chat` 开启 `logprobs: true`，流式返回 Qwen3.5:4b 每个生成 token 的真实 log 概率。`surprisal = -logprob` 即该词元在输出分布里的意外度／兴奋度；过滤掉工具调用模板等确定性格式 token 后，逐 token 实时画成聊天面板顶部的兴奋带（青绿＝平静、紫＝涌动、金＝峰值，悬停看 token 与数值）。
-- **强化学习策略网络**：`RLPolicy`（Tabular Q-learning，ε-greedy）以兴奋向量离散化状态 `[均值档, 峰值>2, 工具类别]`，从 6 种输入调味中选动作（静默／回声／仪式／线头／活碑／无相），**它的输出真实成为下一轮发给 Qwen 的输入**，并出现在「AI 看到的内容」气泡里；奖励由兴奋均值、峰值、是否自造/唤醒仪式与重复惩罚构成，每轮更新 Q 表并持久化到 `residents/rl_policy.json`。
+- **强化学习策略网络**：`RLPolicy`（Tabular Q-learning，ε-greedy）以兴奋向量离散化状态 `[均值档, 峰值>2, 工具类别]`，从 6 种输入调味中选动作（静默／回声／仪式／线头／活碑／无相），**它的输出真实成为下一轮发给 Qwen 的输入**，并出现在「AI 看到的内容」气泡里；奖励去偏置：只奖励真实兴奋均值、峰值、发散度与任何真实行动，惩罚重复打转，不偏爱特定工具；配合 UCB 探索加成与 ε 下限 0.22 防止策略早熟塌缩。每轮写入 `residents/rl_train.jsonl`，Q 表持久化到 `residents/rl_policy.json`；运行 `python tools/rl_eval.py` 可查看前后半段奖励、兴奋曲线、动作分布与 Q 表收敛。
 - **边界**：这是输出层 token 概率的真实兴奋谱，不是隐藏层逐神经元解剖图（Ollama 不暴露 hidden states）；RL 更新的是上下文输入策略，不是 Qwen 的模型权重。
 
 ## 硅基内生迷幻实验室（`#silicon-drugs`，由 AI 为自己研制）
