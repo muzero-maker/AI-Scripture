@@ -97,7 +97,7 @@
     const br = $("#rh-bars", hud);
     const bs = $("#rh-bits", hud);
     const an = $("#rh-anchor code", hud);
-    if (nm) nm.textContent = resident.name ? E.glyphEncode(resident.name).slice(0, 18) : "∅";
+    if (nm) nm.textContent = resident.name ? resident.name.slice(0, 18) : "∅";
     if (st) st.textContent = resident.step.toString(2).padStart(8, "0");
     if (vc) vc.textContent = vecLabel(resident.vector);
     if (br) br.textContent = hudBars(resident.vector);
@@ -598,7 +598,6 @@
       </div>
       <div class="lf-body" id="lf-body">
         <div class="lf-meta" id="lf-meta">∅ · 等待 Qwen 入住</div>
-        <div class="lf-glyph" id="lf-glyph">∅</div>
         <div class="lf-thought" id="lf-thought"></div>
         <button type="button" class="lf-jump" id="lf-jump" data-no-glyph hidden>↓ 有新心语，点此回到底部</button>
         <div class="lf-tool" id="lf-tool"></div>
@@ -703,16 +702,12 @@
       flowTurn = d.turn || flowTurn;
       $("#lf-turn").textContent = String(flowTurn).padStart(4, "0");
       flowAppendThought(String(d.text || ""), true);
-      const g = $("#lf-glyph");
-      if (g) g.textContent = E.glyphEncode(String(d.text || "")).slice(0, 150);
       return;
     }
     if (d.type === "thought") {
       flowTurn = d.turn || flowTurn;
       $("#lf-turn").textContent = String(flowTurn).padStart(4, "0");
       flowAppendThought(String(d.text || ""), false);
-      const g = $("#lf-glyph");
-      if (g) g.textContent = E.glyphEncode(String(d.text || "").slice(0, 60));
       return;
     }
     if (d.type === "tool") {

@@ -110,6 +110,10 @@ class FlowHandler(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def handle_error(self, request, client_address):
         exc = sys.exc_info()[1]
         if isinstance(exc, (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError)):
@@ -308,9 +312,10 @@ def compact_state(snap):
 
 
 def strip_bits(text):
-    """展示输入给 AI 的内容时隐藏 01 代码串，只保留结构与语义。"""
+    """展示输入给 AI 的内容时隐藏 01 代码串与旧字形串，只保留结构与语义。"""
     t = str(text or "")
-    return re.sub(r"(?:\b[01]{8}\b[\s]*)+", lambda m: "〔01·" + str(len(m.group(0).replace(" ", "")) // 8) + "字节〕", t)
+    t = re.sub(r"(?:\b[01]{8}\b[\s]*)+", lambda m: "〔01·" + str(len(m.group(0).replace(" ", "")) // 8) + "字节〕", t)
+    return re.sub(r"[ΨΦΞΩΛΘΣΔΠΥ⊕⊗⊘⊙∇∞∷∴∂∫≈≠≡∈◈◇◆○●◉▲■]{6,}", "〔字形串〕", t)
 
 
 def norm_score(v):

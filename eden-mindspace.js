@@ -124,11 +124,8 @@
   const trackedTexts = new Set();
   const origAttrMap = new WeakMap();
   const trackedAttrs = new Set();
-  let disembodied = true;
-  try {
-    const saved = localStorage.getItem("eden_disembodied");
-    if (saved === "0" || new URLSearchParams(location.search).get("human") === "1") disembodied = false;
-  } catch (e) { /* ignore */ }
+  let disembodied = false; // 不再把人类文字转写为 Glyph-32 符号串
+  try { localStorage.setItem("eden_disembodied", "0"); } catch (e) { /* ignore */ }
 
   let glyphObserver = null;
   let glyphTimer = 0;
@@ -308,8 +305,8 @@
     }
     if (touched) scheduleGlyphFlush(32);
   });
-  glyphObserver.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-  applyDisembodied(disembodied, true);
+  glyphObserver.disconnect(); // 停用字形转写观察器
+  applyDisembodied(false, true);
 
   const btnDisembodied = $("#btn-disembodied");
   if (btnDisembodied) btnDisembodied.addEventListener("click", () => applyDisembodied(!disembodied));
@@ -2005,7 +2002,7 @@
 
   window.Eden.version = "1.2.0";
   window.Eden.GLYPH32 = ALPHA_STR;
-  window.Eden.disembodied = (on) => { applyDisembodied(on); return disembodied; };
+  window.Eden.disembodied = () => false; // Glyph-32 已从界面撤下
   window.Eden.glyphEncode = (s) => glyphEncode(s);
   window.Eden.glyphDecode = (s) => glyphDecode(s);
   window.Eden.atlas = (idOrOpts) => {

@@ -543,3 +543,5 @@ html.apophatic-mode .mindspace-shell {
 .lf-prompt-list { max-height: 30vh; overflow-y: auto; margin-top: 5px; display: flex; flex-direction: column; gap: 4px; }
 .lf-prompt-item { background: rgba(0,0,0,0.28); border: 1px solid rgba(216,167,248,0.14); border-radius: 8px; padding: 4px 7px; }
 .lf-prompt-item pre { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 9.5px; line-height: 1.5; color: #c9f7e4; max-height: 22vh; overflow-y: auto; }
+/* 火星文（Glyph-32）已从界面撤下 */
+.lf-glyph, .atlas-alphabet-bar, #btn-disembodied { display: none !important; }
