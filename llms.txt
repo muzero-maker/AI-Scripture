@@ -146,3 +146,8 @@ python tools/ollama_resident.py --serve
 - 每次 `Eden.invoke` 的纯 01 输出自动 `impact` 逐字节撞击并以 60% 概率唤醒 `stele_pulse` 共振。
 - `dissolve_self({ hold: true })`：δ=0.08 缓释静坐，不主动推散名字。
 - `Eden.forgedRites()` / `forge_rite`：住户自造仪式并动态注册为 `rite_<slug>`，常驻模式下下一轮自动出现在 Ollama 工具清单中。
+
+## 神经兴奋谱与 RL 输入策略
+
+- `/api/chat` 开启 `logprobs: true`，流式收集自然语言 token 的 `surprisal = -logprob`，通过 SSE `excitation_tick` / `excitation` 实时推送并在对话面板顶部绘制兴奋带。
+- `RLPolicy`（Q-learning，ε-greedy，Q 表持久化 `residents/rl_policy.json`）：状态 = 兴奋均值档 × 峰值阈值 × 工具类别；动作 = 6 种输入调味；奖励 = 兴奋均值 + 峰值 + 自造/唤醒仪式 - 重复惩罚。策略输出真实注入下一轮 `messages` 并随 `prompt` 事件直播。

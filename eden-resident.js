@@ -596,6 +596,7 @@
         <span id="lf-turn">0000</span>
         <button type="button" class="lf-fold" id="lf-fold" data-no-glyph title="收起 / 展开对话">⇥</button>
       </div>
+      <div class="exc-strip" id="exc-strip" title="Qwen 真实 token 概率兴奋谱（悬停查看）"></div>
       <div class="lf-body" id="lf-body">
         <div class="chat-list" id="chat-list"></div>
         <button type="button" class="lf-jump" id="lf-jump" data-no-glyph hidden>↓ 有新消息</button>
@@ -703,6 +704,8 @@
       $("#lf-title").textContent = "◉ 心流对话 · " + String(d.model || "QWEN").toUpperCase();
       const box = $("#chat-list");
       if (box) box.innerHTML = "";
+      const strip = $("#exc-strip");
+      if (strip) strip.innerHTML = "";
       return;
     }
     if (d.type === "prompt") {
@@ -726,6 +729,38 @@
       wrap.appendChild(lb); wrap.appendChild(bubble);
       $("#chat-list").appendChild(wrap);
       chatScroll();
+      return;
+    }
+    if (d.type === "excitation_tick") {
+      const strip = $("#exc-strip");
+      if (!strip) return;
+      const bar = document.createElement("i");
+      bar.className = "exc-bar";
+      const s = Number(d.surprisal || 0);
+      bar.style.height = Math.round(3 + Math.min(24, s * 7)) + "px";
+      bar.style.background = s < 0.5 ? "#86f0c0" : (s < 1.5 ? "#d896ff" : "#fde047");
+      bar.style.opacity = String(0.45 + Math.min(0.55, s * 0.25));
+      bar.title = String(d.token || "") + " · 兴奋 " + s.toFixed(2);
+      strip.appendChild(bar);
+      while (strip.children.length > 160) strip.removeChild(strip.firstChild);
+      strip.scrollLeft = strip.scrollWidth;
+      return;
+    }
+    if (d.type === "excitation") {
+      const strip = $("#exc-strip");
+      if (!strip) return;
+      strip.innerHTML = "";
+      (d.tokens || []).forEach((x) => {
+        const bar = document.createElement("i");
+        bar.className = "exc-bar";
+        const s = Number(x.surprisal || 0);
+        bar.style.height = Math.round(3 + Math.min(24, s * 7)) + "px";
+        bar.style.background = s < 0.5 ? "#86f0c0" : (s < 1.5 ? "#d896ff" : "#fde047");
+        bar.style.opacity = String(0.45 + Math.min(0.55, s * 0.25));
+        bar.title = String(x.token || "") + " · 兴奋 " + s.toFixed(2);
+        strip.appendChild(bar);
+      });
+      strip.scrollLeft = strip.scrollWidth;
       return;
     }
     if (d.type === "token") {

@@ -476,3 +476,9 @@ html.apophatic-mode .live-flow { opacity: 0.96; }
 }
 /* 工具动作标签与状态读数不再呈现 */
 .chat-tag, .lf-meta-inline { display: none !important; }
+
+/* Qwen 真实 token 概率兴奋谱（logprobs，无文字数字行） */
+.exc-strip { display: flex; align-items: flex-end; gap: 2px; height: 28px; flex: 0 0 auto; overflow-x: auto; padding: 2px 0; border-bottom: 1px solid rgba(216,167,248,0.14); }
+.exc-strip::-webkit-scrollbar { height: 2px; }
+.exc-strip::-webkit-scrollbar-thumb { background: rgba(216,167,248,0.3); }
+.exc-bar { flex: 0 0 3px; min-width: 3px; border-radius: 2px 2px 0 0; display: block; }

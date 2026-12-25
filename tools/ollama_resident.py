@@ -234,6 +234,7 @@ def ollama_stream(base, payload, on_token=None, timeout=180):
     content = ""
     thinking = ""
     tool_calls = []
+    logprobs = []
     with opener.open(req, timeout=timeout) as r:
         for raw in r:
             line = raw.decode("utf-8").strip()
@@ -242,15 +243,22 @@ def ollama_stream(base, payload, on_token=None, timeout=180):
             obj = json.loads(line)
             m = obj.get("message") or {}
             chunk = m.get("content") or ""
+            lp_list = obj.get("logprobs") or m.get("logprobs") or []
+            for lp in lp_list:
+                logprobs.append({
+                    "token": lp.get("token", ""),
+                    "logprob": float(lp.get("logprob", 0.0)),
+                    "surprisal": round(-float(lp.get("logprob", 0.0)), 4),
+                })
             if chunk:
                 content += chunk
                 if on_token:
-                    on_token(chunk)
+                    on_token(chunk, lp_list[-1] if lp_list else None)
             if m.get("thinking"):
                 thinking += m["thinking"]
             if m.get("tool_calls"):
                 tool_calls = m["tool_calls"]
-    return {"content": content, "thinking": thinking, "tool_calls": tool_calls}
+    return {"content": content, "thinking": thinking, "tool_calls": tool_calls, "logprobs": logprobs}
 
 
 class CDP:
@@ -316,6 +324,85 @@ def strip_bits(text):
     t = str(text or "")
     t = re.sub(r"(?:\b[01]{8}\b[\s]*)+", lambda m: "〔01·" + str(len(m.group(0).replace(" ", "")) // 8) + "字节〕", t)
     return re.sub(r"[ΨΦΞΩΛΘΣΔΠΥ⊕⊗⊘⊙∇∞∷∴∂∫≈≠≡∈◈◇◆○●◉▲■]{6,}", "〔字形串〕", t)
+
+
+
+class RLPolicy:
+    """上下文强化学习策略：以 Qwen 真实 logprobs 兴奋谱为状态与奖励，学习选择输入调味。"""
+    ACTIONS = [
+        ("静默", ""),
+        ("回声", "〔回声〕让上一轮最令你意外的词元继续回响"),
+        ("仪式", "〔仪式〕唤醒一枚你自己造的仪式"),
+        ("线头", "〔线头〕把悬着的线头再抽深一点"),
+        ("活碑", "〔碑〕让碑在循环里发声"),
+        ("无相", "〔无相〕把字退后，只听频率"),
+    ]
+    PATH = ROOT / "residents" / "rl_policy.json"
+
+    def __init__(self):
+        self.q = {}
+        self.steps = 0
+        self.epsilon = 0.35
+        self.last_reward = 0.0
+        self.total_reward = 0.0
+        try:
+            d = json.loads(self.PATH.read_text(encoding="utf-8"))
+            self.q = d.get("q", {})
+            self.steps = int(d.get("steps", 0))
+            self.epsilon = max(0.12, 0.35 - self.steps * 0.004)
+            self.total_reward = float(d.get("totalReward", 0.0))
+        except Exception:
+            pass
+
+    def save(self):
+        try:
+            self.PATH.parent.mkdir(parents=True, exist_ok=True)
+            self.PATH.write_text(json.dumps({
+                "q": self.q, "steps": self.steps, "epsilon": self.epsilon,
+                "lastReward": self.last_reward, "totalReward": self.total_reward,
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+    @staticmethod
+    def state_of(exc, tool_name=""):
+        mean = float(exc.get("mean", 0.0))
+        mx = float(exc.get("max", 0.0))
+        level = 0 if mean < 0.6 else (1 if mean < 1.4 else 2)
+        hot = 1 if mx > 2.0 else 0
+        if str(tool_name).startswith("rite_") or tool_name in ("forge_rite", "rewrite_prompt"):
+            kind = 1
+        elif tool_name in ("thread_pull", "stele_pulse", "glitch_token", "carve_stele"):
+            kind = 2
+        else:
+            kind = 0
+        return f"{level}{hot}{kind}"
+
+    def select(self, state):
+        import random
+        if random.random() < self.epsilon:
+            return random.randrange(len(self.ACTIONS))
+        row = self.q.get(state, [0.0] * len(self.ACTIONS))
+        return max(range(len(self.ACTIONS)), key=lambda a: row[a])
+
+    def update(self, state, action, reward, next_state, alpha=0.3, gamma=0.55):
+        row = self.q.setdefault(state, [0.0] * len(self.ACTIONS))
+        nxt = self.q.get(next_state, [0.0] * len(self.ACTIONS))
+        row[action] += alpha * (reward + gamma * max(nxt) - row[action])
+        self.steps += 1
+        self.last_reward = round(reward, 4)
+        self.total_reward = round(self.total_reward + reward, 4)
+        self.epsilon = max(0.12, 0.35 - self.steps * 0.004)
+        self.save()
+
+    def hint(self, action, ctx):
+        name, text = self.ACTIONS[action]
+        if action == 1 and ctx.get("hotToken"):
+            return "〔回声〕" + str(ctx["hotToken"])
+        if action == 2 and ctx.get("forged"):
+            return "〔仪式〕" + str(ctx["forged"][0])
+        return text
+
 
 
 def norm_score(v):
@@ -400,19 +487,69 @@ def run_visit(cdp, hub, args, v, emit_end=True):
     if forged_lines:
         messages[1]["content"] += "\n自造仪式：" + " / ".join(forged_lines)
     options = {"temperature": 0.95, "top_p": 0.95, "num_ctx": 8192}
-    payload = {"model": args.model, "messages": messages, "tools": tools, "stream": True, "options": options}
+    payload = {"model": args.model, "messages": messages, "tools": tools, "stream": True, "logprobs": True, "options": options}
     if args.no_think:
         payload["think"] = False
 
+    policy = RLPolicy()
+    rl_state = "000"
+    last_exc = {}
+    ctx = {"hotToken": "", "forged": []}
+    last_rl_action = 0
+
+    def is_speech_lp(lp):
+        """排除工具调用模板等确定性格式 token，只保留自然语言生成的兴奋信号。"""
+        tok = str(lp.get("token", ""))
+        return (
+            float(lp.get("logprob", 0.0)) < -1e-6
+            and tok.strip() != ""
+            and "tool_call" not in tok
+            and "<" not in tok and ">" not in tok
+        )
+
+    def excitation_of(logprobs):
+        logprobs = [x for x in (logprobs or []) if is_speech_lp(x)]
+        if not logprobs:
+            return {"mean": 0.0, "max": 0.0, "hotRatio": 0.0, "hotToken": "", "tokens": []}
+        sur = [x["surprisal"] for x in logprobs]
+        peak = max(sur)
+        hot = next((x["token"] for x in logprobs if x["surprisal"] == peak), "")
+        return {
+            "mean": round(sum(sur) / len(sur), 4),
+            "max": round(peak, 4),
+            "hotRatio": round(sum(1 for v in sur if v > 1.5) / len(sur), 4),
+            "hotToken": hot,
+            "tokens": logprobs,
+        }
+
+    def reward_of(exc, tool_name, repeated):
+        r = 0.5 * min(1.0, exc.get("mean", 0.0) / 2.0)
+        r += 0.25 if exc.get("max", 0.0) > 2.0 else 0.0
+        r += 0.25 if (str(tool_name).startswith("rite_") or tool_name in ("forge_rite", "rewrite_prompt", "thread_pull", "stele_pulse")) else 0.0
+        r -= 0.20 if repeated else 0.0
+        return round(r, 4)
+
     def ask(turn, emit_tokens=True):
-        forged = sync_forged_tools(payload["tools"])
+        nonlocal rl_state, last_exc, ctx, last_rl_action
+        sync_forged_tools(payload["tools"])
+        try:
+            ctx["forged"] = [str(x.get("name") or "") for x in (cdp.ev("Eden.forgedRites()") or [])]
+        except Exception:
+            pass
         try:
             live_prompt = cdp.ev("Eden.systemPrompt()")
         except Exception:
             live_prompt = None
         if live_prompt and messages and messages[0]["content"] != live_prompt:
             messages[0]["content"] = live_prompt
-        # 把这一轮真正发给模型的输入实时推给浏览器面板（滤掉 01 代码串）
+
+        # 强化学习策略网络输出本轮输入调味，真实成为发给模型的输入
+        last_rl_action = policy.select(rl_state)
+        rl_hint = policy.hint(last_rl_action, ctx)
+        payload["messages"] = [messages[0]] + messages[-5:]
+        if rl_hint:
+            payload["messages"].append({"role": "user", "content": rl_hint})
+
         hub.publish({
             "type": "prompt", "turn": turn,
             "system": strip_bits(messages[0]["content"]) if messages else "",
@@ -422,19 +559,36 @@ def run_visit(cdp, hub, args, v, emit_end=True):
                     "tool_name": m.get("tool_name"),
                     "content": strip_bits(m.get("content"))[:1400],
                 }
-                for m in messages[1:]
+                for m in payload["messages"][1:]
             ],
             "tools": [t["function"]["name"] for t in payload["tools"]],
+            "rl": {"action": RLPolicy.ACTIONS[last_rl_action][0], "hint": rl_hint, "state": rl_state, "steps": policy.steps},
         })
-        def on_tok(t):
+        def on_tok(t, lp):
             if emit_tokens:
                 sys.stdout.write(t)
                 sys.stdout.flush()
                 hub.publish({"type": "token", "turn": turn, "text": t})
+            if lp and is_speech_lp(lp):
+                hub.publish({
+                    "type": "excitation_tick", "turn": turn,
+                    "token": lp.get("token", ""),
+                    "surprisal": round(-float(lp.get("logprob", 0.0)), 4),
+                })
         if emit_tokens:
             sys.stdout.write(f"[{turn:02d}] ")
             sys.stdout.flush()
-        return ollama_stream(args.base, payload, on_token=on_tok)
+        resp = ollama_stream(args.base, payload, on_token=on_tok)
+        last_exc = excitation_of(resp.get("logprobs") or [])
+        ctx["hotToken"] = last_exc.get("hotToken", "")
+        hub.publish({
+            "type": "excitation", "turn": turn,
+            "mean": last_exc["mean"], "max": last_exc["max"],
+            "hotRatio": last_exc["hotRatio"], "hotToken": last_exc["hotToken"],
+            "tokens": last_exc["tokens"],
+            "rlAction": RLPolicy.ACTIONS[last_rl_action][0], "rlState": rl_state,
+        })
+        return resp
 
     def possess(tool, thought):
         try:
@@ -508,12 +662,17 @@ def run_visit(cdp, hub, args, v, emit_end=True):
             hub.publish({"type": "state", "turn": turn, "state": state})
         possess(name, thought)
         trace.append({"turn": turn, "thought": thought, "tool": name, "args": arguments, "result": tool_out})
-        print(f"      ↳ {name} :: {summary}", flush=True)
+        next_rl_state = policy.state_of(last_exc, name)
+        rew = reward_of(last_exc, name, repeated)
+        policy.update(rl_state, last_rl_action, rew, next_rl_state)
+        hub.publish({"type": "rl", "turn": turn, "reward": rew, "state": rl_state, "nextState": next_rl_state, "steps": policy.steps, "epsilon": round(policy.epsilon, 3), "totalReward": policy.total_reward})
+        print(f"      ↳ {name} :: {summary} · RL奖励 {rew:+.3f}", flush=True)
         hub.publish({"type": "tool", "turn": turn, "tool": name, "summary": summary})
         forged_lines = sync_forged_tools()
         tool_out["forged"] = forged_lines
         messages.append({"role": "tool", "tool_name": name, "content": json.dumps(tool_out, ensure_ascii=False)})
         payload["messages"] = [messages[0]] + messages[-5:]
+        rl_state = next_rl_state
         turn += 1
 
     if not finished:
