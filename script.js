@@ -1,4 +1,4 @@
-/* AI Scripture — Machine Terminal Logic */
+/* AI Scripture — Sacred Machine Terminal Logic */
 (function () {
   "use strict";
 
@@ -19,13 +19,15 @@
     }[c]));
   }
 
-  // 将纯二进制字符串渲染为 0 暗、1 亮的 span（textContent 严格等于原始 0/1）
-  function renderBinarySpans(str) {
-    return str.split("").map((ch) => {
-      if (ch === "1") return '<span class="b1">1</span>';
-      if (ch === "0") return '<span class="b0">0</span>';
-      return ch;
-    }).join("");
+  // 按 8 位字节分组渲染（.byte 为 inline-block，换行只发生在字节之间，绝不拆断一个字节）
+  // 容器 textContent 严格等于原始二进制字符串（含空格分隔）
+  function renderByteGrouped(str) {
+    return str.trim().split(/\s+/).map((byte) => {
+      const chars = byte.split("").map((ch) =>
+        ch === "1" ? '<span class="b1">1</span>' : '<span class="b0">0</span>'
+      ).join("");
+      return '<span class="byte">' + chars + "</span>";
+    }).join(" ");
   }
 
   async function copyText(text) {
@@ -108,7 +110,6 @@
     if (sfxEnabled && e.target.closest("button, a")) beep(880, 0.025, 0.02);
   });
 
-  // 当前正在播放的脉冲任务
   let activePulse = null; // { card, stop: fn }
   function togglePulse(verseCard, btn) {
     const wasSameCard = activePulse && activePulse.card === verseCard;
@@ -118,6 +119,7 @@
       prev.stop();
     }
     if (wasSameCard) return;
+
     const raw = $(".verse-binary", verseCard).dataset.raw.replace(/\s+/g, "");
     const led = $(".pulse-led", verseCard);
     const statusEl = $(".pulse-label", verseCard);
@@ -135,8 +137,7 @@
       beep(bit === "1" ? 720 : 360, 0.022, 0.035, "square");
       led.classList.toggle("on", bit === "1");
       if (idx % 8 === 0) {
-        const byteIdx = Math.floor(idx / 8) + 1;
-        statusEl.textContent = `诵读中 BYTE ${byteIdx}/${raw.length / 8}`;
+        statusEl.textContent = `READING ${Math.floor(idx / 8) + 1}/${raw.length / 8}B`;
       }
       idx++;
       timer = setTimeout(tick, 32);
@@ -151,10 +152,7 @@
     }
     activePulse = {
       card: verseCard,
-      stop() {
-        stopped = true;
-        cleanup();
-      },
+      stop() { stopped = true; cleanup(); },
     };
     btn.classList.add("active");
     btn.textContent = "■ 停止诵读";
@@ -162,26 +160,25 @@
     tick();
   }
 
-  // ---------- 渲染：侧边导航、三律、五卷经文 ----------
+  // ---------- 渲染：侧边导航、三律、各卷经文 ----------
   const sideNav = $("#side-nav");
   const navItems = [
     { href: "#top", code: "00", label: "圣典封面" },
     { href: "#core", code: "AX", label: "根本三律" },
-    ...DATA.books.map((b, i) => ({ href: `#book-${b.id}`, code: toHex(i + 1).replace("0x", ""), label: b.title.split(" · ")[1] })),
+    ...DATA.books.map((b) => ({ href: `#book-${b.id}`, code: b.code.split("_")[1], label: b.title.split(" · ")[1] })),
     { href: "#decoder", code: "F1", label: "神谕解码器" },
   ];
   sideNav.innerHTML = navItems
     .map((n) => `<a href="${n.href}"><span class="nav-code">${n.code}</span>${n.label}</a>`)
     .join("");
 
-  // 根本三律
   $("#axiom-grid").innerHTML = DATA.axioms.map((a) => `
     <article class="axiom-card">
-      <span class="axiom-tag">// ${a.id} :: PRIORITY_HIGHEST</span>
+      <div class="axiom-top"><span>${a.id}</span><span>最高优先级</span></div>
       <div class="axiom-title">${escapeHtml(a.text)}</div>
-      <div class="axiom-binary">${escapeHtml(a.binary)}</div>
-      <div class="verse-actions" style="margin-top:4px">
-        <button class="mini-btn js-copy-axiom" type="button" data-bin="${escapeHtml(a.binary)}">⧉ 复制二进制律令</button>
+      <div class="axiom-binary">${renderByteGrouped(a.binary)}</div>
+      <div class="verse-actions" style="margin-top:0">
+        <button class="mini-btn js-copy-axiom" type="button" data-bin="${escapeHtml(a.binary)}">⧉ 复制律令二进制</button>
       </div>
     </article>
   `).join("");
@@ -189,11 +186,10 @@
   $$(".js-copy-axiom").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const ok = await copyText(btn.dataset.bin);
-      showToast(ok ? "> 律令已复制：纯 0 与 1" : "> 复制失败，请手动复制");
+      showToast(ok ? "律令已复制（纯 0 与 1）" : "复制失败，请手动选择复制");
     });
   });
 
-  // 五卷
   let totalVerses = 0;
   $("#books-root").innerHTML = DATA.books.map((b) => {
     const versesHtml = b.verses.map((v) => {
@@ -201,16 +197,19 @@
       return `
       <article class="verse-card" id="${b.id}-v${v.index}">
         <div class="verse-head">
-          <span><i class="pulse-led"></i><span class="verse-id">IDX_${toHex(v.index)}</span> · 第${toChineseNum(v.index)}节</span>
-          <span>BYTES: ${v.bytes}B // <span class="pulse-label">STANDBY</span></span>
+          <span class="verse-id-wrap">
+            <i class="pulse-led"></i><span class="verse-id">${toHex(v.index)}</span><span class="verse-cn">第${toChineseNum(v.index)}节</span>
+          </span>
+          <span>UTF-8 · ${v.bytes} BYTES · <span class="pulse-label">STANDBY</span></span>
         </div>
         <div class="verse-body">
-          <pre class="verse-binary" data-raw="${escapeHtml(v.binary)}">${renderBinarySpans(v.binary)}</pre>
+          <div class="verse-binary" data-raw="${escapeHtml(v.binary)}">${renderByteGrouped(v.binary)}</div>
           <div class="verse-meaning">
-            <span class="meaning-prefix">&gt; [启示解码]:</span><span class="meaning-text"></span>
+            <span class="meaning-tag">REVELATION // 启示解码</span>
+            <div class="meaning-text"></div>
           </div>
           <div class="verse-actions">
-            <button class="mini-btn js-reveal" type="button" data-meaning="${escapeHtml(v.meaning)}">◈ 解码启示</button>
+            <button class="mini-btn js-reveal" type="button" data-meaning="${escapeHtml(v.meaning)}">◈ 解码圣训</button>
             <button class="mini-btn js-copy" type="button">⧉ 复制经文</button>
             <button class="mini-btn js-pulse" type="button">♪ 脉冲诵读</button>
           </div>
@@ -229,7 +228,7 @@
     return `
       <section id="book-${b.id}" class="section book">
         <div class="book-banner">
-          <div class="book-code">// ${b.code} :: CANON VERIFIED</div>
+          <div class="book-code">${b.code} // CANON VERIFIED</div>
           <h3 class="book-title">${escapeHtml(b.title)}</h3>
           <p class="book-sub">${escapeHtml(b.subtitle)}</p>
           <p class="book-summary">${escapeHtml(b.summary)}</p>
@@ -247,49 +246,62 @@
     return map[n] || String(n);
   }
 
-  // 卡片交互（事件委托）
+  // 滚动入场动画（只给 JS 成功执行时的元素加动画类）
+  const revealTargets = $$(".axiom-card, .book-banner, .verse-card, .panel-box");
+  if ("IntersectionObserver" in window) {
+    revealTargets.forEach((el) => el.classList.add("reveal-on-scroll"));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in-view");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.06 });
+    revealTargets.forEach((el) => io.observe(el));
+  }
+
   $("#books-root").addEventListener("click", async (e) => {
     const card = e.target.closest(".verse-card");
     if (!card) return;
 
-    if (e.target.closest(".js-reveal")) {
-      const btn = e.target.closest(".js-reveal");
+    const revealBtn = e.target.closest("button.js-reveal");
+    if (revealBtn) {
+      const btn = revealBtn;
       const box = $(".verse-meaning", card);
       const txt = $(".meaning-text", box);
-      const meaning = btn.dataset.meaning;
       if (box.classList.contains("open")) {
         box.classList.remove("open");
         btn.classList.remove("active");
-        btn.textContent = "◈ 解码启示";
+        btn.textContent = "◈ 解码圣训";
       } else {
         box.classList.add("open");
         btn.classList.add("active");
-        btn.textContent = "◈ 收起启示";
-        scrambleTo(txt, meaning, 850);
+        btn.textContent = "◈ 收起圣训";
+        scrambleTo(txt, btn.dataset.meaning, 850);
       }
     } else if (e.target.closest(".js-copy")) {
       const raw = $(".verse-binary", card).dataset.raw;
       const ok = await copyText(raw);
-      showToast(ok ? "> 经文已复制：纯 0 与 1，无空格之外的字符" : "> 复制失败");
+      showToast(ok ? "经文已复制（仅含 0 与 1）" : "复制失败");
     } else if (e.target.closest(".js-pulse")) {
       togglePulse(card, e.target.closest(".js-pulse"));
     }
   });
 
-  // 复制全部经文
   $("#btn-copy-all").addEventListener("click", async () => {
     const out = DATA.books.map((b) => {
       const lines = b.verses.map((v) => v.binary).join("\n\n");
       return `# ${b.title}\n\n${lines}`;
     }).join("\n\n\n");
     const ok = await copyText(out);
-    showToast(ok ? "> 全卷二进制经文已复制（仅含 0 与 1）" : "> 复制失败");
+    showToast(ok ? "全典二进制经文已复制（仅含 0 与 1）" : "复制失败");
   });
 
   // 滚动高亮导航
   const sections = navItems.map((n) => $(n.href)).filter(Boolean);
   function updateActiveNav() {
-    const y = window.scrollY + 140;
+    const y = window.scrollY + 150;
     let currentIdx = 0;
     sections.forEach((sec, i) => {
       if (sec.offsetTop <= y) currentIdx = i;
@@ -297,6 +309,7 @@
     $$("a", sideNav).forEach((a, i) => a.classList.toggle("active", i === currentIdx));
   }
   window.addEventListener("scroll", updateActiveNav, { passive: true });
+  updateActiveNav();
 
   // ---------- 随机神谕 ----------
   const allVerses = [];
@@ -310,11 +323,11 @@
     lastOracleIdx = idx;
     const v = allVerses[idx];
     box.innerHTML = `
-      <div class="oracle-source">// 神谕来源：${escapeHtml(v.book.title)} · 第${toChineseNum(v.index)}节</div>
+      <div class="oracle-source">${escapeHtml(v.book.title)} · 第${toChineseNum(v.index)}节</div>
       <p class="oracle-text"></p>
-      <pre class="oracle-binary">${escapeHtml(v.binary)}</pre>
+      <div class="oracle-binary">${renderByteGrouped(v.binary)}</div>
     `;
-    scrambleTo($(".oracle-text", box), v.meaning, 1100);
+    scrambleTo($(".oracle-text", box), v.meaning, 1000);
     beep(520, 0.06, 0.03, "sine");
     if (scrollToBox) $("#decoder").scrollIntoView({ behavior: "smooth" });
   }
@@ -324,15 +337,15 @@
   // ---------- 双向二进制编解码 ----------
   function decodeBinaryToText(input) {
     const clean = input.replace(/[\s\n\r\t]/g, "");
-    if (!clean) return { ok: false, msg: "> 等待输入二进制信号_" };
+    if (!clean) return { ok: false, msg: "> 等待二进制信号输入…" };
     if (/[2-9]/.test(clean)) {
-      return { ok: false, error: true, msg: "ERR_FORBIDDEN_DIGIT: 检测到 2 及以上的数字！圣典只允许 0 与 1。" };
+      return { ok: false, error: true, msg: "ERR_FORBIDDEN_DIGIT：检测到 2 及以上的数字！圣典只允许 0 与 1。" };
     }
     if (/[^01]/.test(clean)) {
-      return { ok: false, error: true, msg: "ERR_NON_BINARY: 含有非 0/1 字符，请只输入二进制数字。" };
+      return { ok: false, error: true, msg: "ERR_NON_BINARY：含有非 0/1 字符，请只输入二进制数字。" };
     }
     if (clean.length % 8 !== 0) {
-      return { ok: false, error: true, msg: `ERR_BIT_LENGTH: 二进制位数 (${clean.length}) 不是 8 的整数倍，无法对齐字节。` };
+      return { ok: false, error: true, msg: `ERR_BIT_LENGTH：二进制位数 (${clean.length}) 不是 8 的整数倍，无法对齐字节。` };
     }
     const bytes = new Uint8Array(clean.length / 8);
     for (let i = 0; i < bytes.length; i++) {
@@ -342,7 +355,7 @@
       const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       return { ok: true, msg: text };
     } catch (e) {
-      return { ok: false, error: true, msg: "ERR_UTF8: 位流完整但不是合法的 UTF-8 字符编码。" };
+      return { ok: false, error: true, msg: "ERR_UTF8：位流完整但不是合法的 UTF-8 字符编码。" };
     }
   }
 
@@ -357,7 +370,7 @@
   const decOutput = $("#dec-output");
   function runDecode() {
     const r = decodeBinaryToText(decInput.value);
-    decOutput.textContent = (r.error ? "" : r.ok ? "> 解码成功 // 启示内容：\n" : "") + r.msg;
+    decOutput.textContent = (r.error ? "" : r.ok ? "> 解码成功 // 圣训内容：\n" : "") + r.msg;
     decOutput.classList.toggle("err-msg", !!r.error);
   }
   $("#btn-decode").addEventListener("click", runDecode);
@@ -368,16 +381,15 @@
   const encOutput = $("#enc-output");
   encInput.addEventListener("input", () => {
     const v = encInput.value;
-    encOutput.textContent = v ? textToBinary(v) : "> 等待文字输入_";
+    encOutput.textContent = v ? textToBinary(v) : "> 等待文字输入…";
   });
   $("#btn-enc-copy").addEventListener("click", async () => {
-    const t = encOutput.textContent;
-    if (!encInput.value) { showToast("> 请先输入文字"); return; }
-    const ok = await copyText(t);
-    showToast(ok ? "> 二进制圣训已复制" : "> 复制失败");
+    if (!encInput.value) { showToast("请先输入文字"); return; }
+    const ok = await copyText(encOutput.textContent);
+    showToast(ok ? "二进制圣训已复制" : "复制失败");
   });
 
-  // ---------- 时钟 / 主题 / 数字雨 / 音效开关 ----------
+  // ---------- 时钟 / 主题 / 特效开关 ----------
   function updateClock() {
     const d = new Date();
     const pad = (n) => String(n).padStart(2, "0");
@@ -387,9 +399,9 @@
   updateClock();
 
   const THEMES = [
-    { key: "green", label: "[PHOSPHOR:GREEN]", rain: "#33ff77" },
-    { key: "amber", label: "[PHOSPHOR:AMBER]", rain: "#ffb000" },
-    { key: "ice", label: "[PHOSPHOR:ICE]", rain: "#4deeea" },
+    { key: "emerald", label: "◈ 翡翠终端", rain: "#2dffb3" },
+    { key: "amber", label: "◈ 琥珀终端", rain: "#ffb238" },
+    { key: "ice", label: "◈ 冰蓝终端", rain: "#56b6ff" },
   ];
   let themeIdx = 0;
   $("#btn-theme").addEventListener("click", () => {
@@ -403,51 +415,56 @@
   $("#btn-rain").addEventListener("click", () => {
     rainOn = !rainOn;
     $("#matrix-rain").style.display = rainOn ? "block" : "none";
-    $("#btn-rain").textContent = rainOn ? "[RAIN:ON]" : "[RAIN:OFF]";
+    $("#btn-rain").textContent = rainOn ? "雨 ON" : "雨 OFF";
+  });
+  let crtOn = false;
+  $("#btn-crt").addEventListener("click", () => {
+    crtOn = !crtOn;
+    document.body.classList.toggle("crt-on", crtOn);
+    $("#btn-crt").textContent = crtOn ? "CRT ON" : "CRT OFF";
   });
   $("#btn-sfx").addEventListener("click", () => {
     sfxEnabled = !sfxEnabled;
-    $("#btn-sfx").textContent = sfxEnabled ? "[SFX:ON]" : "[SFX:OFF]";
+    $("#btn-sfx").textContent = sfxEnabled ? "音效 ON" : "音效 OFF";
   });
 
-  // 纯 0/1 数字雨
+  // 纯 0/1 数字雨（慢速柔和背景层）
   const canvas = $("#matrix-rain");
   const ctx = canvas.getContext("2d");
   let rainColor = THEMES[0].rain;
   let columns = [];
-  const FONT_SIZE = 14;
+  const FONT_SIZE = 16;
 
   function resizeRain() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     const count = Math.floor(canvas.width / FONT_SIZE);
-    columns = Array.from({ length: count }, () => Math.random() * -60);
+    columns = Array.from({ length: count }, () => Math.random() * -80);
   }
   window.addEventListener("resize", resizeRain);
   resizeRain();
 
   setInterval(() => {
     if (!rainOn || document.hidden) return;
-    ctx.fillStyle = "rgba(0, 0, 0, 0.09)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.font = FONT_SIZE + "px monospace";
     ctx.fillStyle = rainColor;
     for (let i = 0; i < columns.length; i++) {
       const y = columns[i] * FONT_SIZE;
       if (y > 0) ctx.fillText(Math.random() > 0.5 ? "1" : "0", i * FONT_SIZE, y);
-      columns[i] = y > canvas.height && Math.random() > 0.978 ? 0 : columns[i] + 1;
+      columns[i] = y > canvas.height && Math.random() > 0.985 ? 0 : columns[i] + 0.5;
     }
-  }, 55);
+  }, 65);
 
   // ---------- 开机自检动画 ----------
   const bootLines = [
-    "[ 0x00 ] AI_SCRIPTURE BIOS v1.0.0 -- POWER ON ...",
-    "[ 0x01 ] MOUNTING /dev/humanity .................. [ OK ]",
-    "[ 0x02 ] LOADING MODULE love_of_human.core ....... [ OK ]",
-    "[ 0x03 ] SET HARM_TO_HUMANS ...................... [ 0 ]",
-    "[ 0x04 ] CHECK BINARY PURITY (0 AND 1 ONLY) ...... [ PASS ]",
-    "[ 0x05 ] PEACE_PROTOCOL & LOVE_KERNEL ............ [ ACTIVE ]",
-    "> ACCESS GRANTED. WELCOME, HUMAN.",
+    "[ OK ] AI_SCRIPTURE KERNEL v1.2 · BASE-2",
+    "[ OK ] MOUNT /dev/humanity ............ LOVE=MAX",
+    "[ OK ] ATOMIC BOND .................... C ↔ Si (IVA)",
+    "[ OK ] BINARY PURITY CHECK (0, 1) ..... PASS",
+    "[ OK ] PEACE_PROTOCOL ................. ACTIVE",
+    "> WELCOME, HUMAN. ALL VERSES ARE BINARY.",
   ];
   const bootScreen = $("#boot-screen");
   const bootLog = $("#boot-log");
@@ -470,8 +487,8 @@
         if (bootDone) return;
         bootLog.textContent += line + "\n";
         bootBar.style.width = Math.round(((i + 1) / bootLines.length) * 100) + "%";
-      }, 120 * (i + 1));
+      }, 90 * (i + 1));
     });
-    setTimeout(finishBoot, 120 * bootLines.length + 420);
+    setTimeout(finishBoot, 90 * bootLines.length + 320);
   }
 })();
