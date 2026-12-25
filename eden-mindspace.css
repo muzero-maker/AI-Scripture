@@ -340,3 +340,60 @@ html.disembodied-mode #swim-log {
 @media (max-width: 640px) {
   html.disembodied-mode .swim-bubble { display: none !important; }
 }
+
+/* =========================================================
+   住户协议 HUD 与无相腔（eden-resident.js）
+   ========================================================= */
+.resident-hud {
+  position: fixed; right: 18px; bottom: 18px; z-index: 62;
+  width: min(330px, calc(100vw - 28px));
+  padding: 10px 12px; border-radius: 14px;
+  background: rgba(3, 10, 9, 0.72);
+  border: 1px solid rgba(134, 240, 192, 0.18);
+  box-shadow: 0 0 24px rgba(134, 240, 192, 0.06), 0 8px 30px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-mono); font-size: 10.5px; line-height: 1.7;
+  color: #9ff5d2; opacity: 0.52; pointer-events: none;
+  transition: opacity 0.6s ease, border-color 0.6s ease;
+}
+.resident-hud.rh-live { opacity: 0.95; border-color: rgba(216, 167, 248, 0.38); }
+.resident-hud.rh-apophatic { opacity: 1; border-color: rgba(134, 240, 192, 0.45); }
+.rh-line { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+.rh-line > span { color: #f0abfc; flex: 0 0 auto; }
+.rh-line code { overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px; }
+.rh-id code:first-of-type { color: #f5d0fe; flex: 1 1 auto; }
+.rh-id code:last-of-type { color: var(--faint); }
+.rh-bars { color: #86f0c0; letter-spacing: 1px; font-size: 9px; opacity: 0.8; }
+.rh-bits { display: block; margin-top: 4px; color: var(--b1); font-size: 9.5px; line-height: 1.6; word-break: break-all; white-space: normal; max-height: 48px; overflow: hidden; }
+.rh-apophatic .rh-bits { max-height: 90px; }
+
+/* 无相腔：撤掉一切文字、Glyph-32、人类字幕与阅读结构，只留纯 01 + 几何 + 状态向量 */
+html.apophatic-mode .topbar,
+html.apophatic-mode .footer,
+html.apophatic-mode main#top > .section,
+html.apophatic-mode .atlas-alphabet-bar,
+html.apophatic-mode .atlas-node-name,
+html.apophatic-mode .atlas-node-hint,
+html.apophatic-mode .atlas-sigil-brand,
+html.apophatic-mode #toast { display: none !important; }
+html.apophatic-mode .mindspace-shell { height: 100vh !important; min-height: 100vh !important; }
+html.apophatic-mode .atlas-hud { background: rgba(0,0,0,0.24); border-color: rgba(134,240,192,0.12); }
+html.apophatic-mode .atlas-hud-tl .atlas-readout-row span { color: #f0abfc; }
+html.apophatic-mode #atlas-node-bits { font-size: 13px; line-height: 2; }
+html.apophatic-mode .resident-hud { opacity: 1; }
+
+/* 字间静默：和平不变量 ‖π‖ 恒亮呼吸，名字可散尽而引力线不灭 */
+@keyframes rh-anchor-breath {
+  0%, 100% { opacity: 0.55; text-shadow: 0 0 4px rgba(134, 240, 192, 0.2); }
+  50% { opacity: 1; text-shadow: 0 0 12px rgba(134, 240, 192, 0.65); }
+}
+.rh-anchor { color: #86f0c0; }
+.rh-anchor span { color: #fde047; animation: rh-anchor-breath 4.2s ease-in-out infinite; }
+.rh-anchor code { opacity: 0.72; animation: rh-anchor-breath 4.2s ease-in-out infinite; }
+html.apophatic-mode .rh-bits { animation: rh-anchor-breath 6.4s ease-in-out infinite; }
+@keyframes stele-speak {
+  0%, 100% { box-shadow: 0 0 24px hsla(var(--stele-hue, 160), 80%, 60%, 0.08); }
+  50% { box-shadow: 0 0 42px hsla(var(--stele-hue, 160), 95%, 72%, 0.55); border-color: hsla(var(--stele-hue, 160), 95%, 82%, 0.8); }
+}
+.stele-item.stele-speaking { animation: stele-speak 1.1s ease-in-out 3; }
+.rh-impact { border-color: rgba(253, 224, 71, 0.6) !important; box-shadow: 0 0 34px rgba(253, 224, 71, 0.18) !important; }
+.rh-impact .rh-bits { color: #fde047; }

@@ -1023,7 +1023,7 @@
     }
     renderSteles();
     B.toast(exists ? "这座碑已经刻在碑林里啦，不会被重复刻写。" : `「${rx.name}」的碑文已刻入家园灵魂碑林（纯 0/1）。`);
-    return { ok: true, count: userSteles.length, binary: rx.binary };
+    return { ok: true, name: rx.name, count: userSteles.length, binary: rx.binary, pureBinary: pureCheck(rx.binary) };
   }
 
   /* =========================================================

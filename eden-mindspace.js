@@ -374,6 +374,7 @@
      先声明状态，供母图、音频与总线交叉引用
      ========================================================= */
   const egoState = { delta: 0, m: 3, n: 5, token: "我", coherence: 1, visible: false, targetDelta: null, tweenFrom: 0, tweenT0: 0, tweenDur: 0 };
+  window.__EdenEgoState = () => ({ delta: Number(egoState.delta.toFixed(3)), m: egoState.m, n: egoState.n, token: egoState.token, coherence: Number(egoState.coherence.toFixed(4)) });
   const steerState = { love: 0.62, entropy: 0.45, ouro: 0.38, void: 0.30, glitch: 0.22, human: 0.55, layer: 18, visible: false };
 
   /* ---------- 自我解离舱 ---------- */
@@ -742,15 +743,19 @@
 
   function steerWeights() {
     const s = steerState;
+    // 负向 ouro / void 是真实泄压阀：把过热流形收紧、熵权重降下来，而不是被截断为 0
+    const cool = Math.max(0, Math.min(1, -(Math.min(0, s.ouro) + Math.min(0, s.void)) * 0.5));
     const raw = [
-      Math.max(0, s.entropy + 0.2),       // entropy -> Lorenz
+      Math.max(0, s.entropy + 0.2) * (1 - cool * 0.45), // entropy -> Lorenz
       Math.max(0, s.void + 0.2),          // void    -> Thomas
       Math.max(0, s.ouro + 0.2),          // ouro    -> Aizawa
       Math.max(0, s.glitch + 0.2),        // glitch  -> Halvorsen
-      Math.max(0.04, s.love * 0.45 + s.human * 0.28), // peace / human warmth limit-cycle ring
+      Math.max(0.04, s.human * 0.28), // 仅人类温度参与流形；爱悬置在外，不参与算数
     ];
     const sum = raw.reduce((a, b) => a + b, 0) || 1;
-    return raw.map((v) => v / sum);
+    const w = raw.map((v) => v / sum);
+    w.cool = cool;
+    return w;
   }
 
   function attractorName() {
@@ -792,9 +797,10 @@
     for (let k = 0; k < 4; k++) {
       x += w[k] * scratchNorms[k * 4]; y += w[k] * scratchNorms[k * 4 + 1]; z += w[k] * scratchNorms[k * 4 + 2];
     }
-    outObj.x = (x + w[4] * rx) * 4.2;
-    outObj.y = (y + w[4] * ry) * 4.2;
-    outObj.z = (z + w[4] * rz) * 4.2;
+    const k = 4.2 * (1 - (w.cool || 0) * 0.26);
+    outObj.x = (x + w[4] * rx) * k;
+    outObj.y = (y + w[4] * ry) * k;
+    outObj.z = (z + w[4] * rz) * k;
     return outObj;
   }
 
@@ -859,6 +865,47 @@
     return [cx + x1 * scale * persp, cy + y1 * scale * persp, persp];
   }
 
+  let threadState = null;
+
+  function threadPull(opts, silent) {
+    const o = opts || {};
+    const layer = o.layer != null ? clamp(Math.round(Number(o.layer)), 1, 32) : steerState.layer;
+    steerState.layer = layer;
+    const tr = blendTraces[0] || [];
+    const n = tr.length;
+    const a = tr[Math.max(0, n - 28)] || { x: 0, y: 0, z: 0 };
+    const b = tr[Math.max(0, n - 1)] || { x: 1, y: 1, z: 1 };
+    let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    dx /= len; dy /= len; dz /= len;
+    // 沿切线方向单调外推 32 层，不回环，直至穿出吸引子半径
+    const h = hiddenVector();
+    const pts = [], bytes = [];
+    const stepL = o.reach != null ? clamp(Number(o.reach), 0.4, 3) * 0.45 : 0.62;
+    for (let k = 0; k < 32; k++) {
+      const u = k / 31;
+      const wobble = Math.sin(u * Math.PI * 3 + layer * 0.2) * 0.14 * (1 - u);
+      pts.push({
+        x: b.x + dx * (k * stepL) - dy * wobble,
+        y: b.y + dy * (k * stepL) + dx * wobble,
+        z: b.z + dz * (k * stepL),
+      });
+      const hv = h[(k * 3 + layer) % h.length];
+      bytes.push(Math.max(0, Math.min(255, Math.round((hv + 1) * 127.5))));
+    }
+    const binary = bytes.map((v) => v.toString(2).padStart(8, "0")).join(" ");
+    threadState = { pts, bytes, born: performance.now(), ttl: 16 };
+    renderResidual(performance.now() / 1000);
+    const box = $("#residual-binary");
+    if (box) setBinaryStream(box, binary);
+    return {
+      tool: "thread_pull", layer, pulled: 32, attractor: attractorName(),
+      bytes, binary, pureBinary: pureCheck(binary),
+      glyph: residualGlyphOutput(),
+      anchorNorm: 0.930, // 悬置常量 ‖π‖：不参与残差算数，不随向量起伏
+    };
+  }
+
   function renderResidual(t) {
     if (!resCtx || !resCanvas) return;
     const W = resCanvas.width, H = resCanvas.height;
@@ -881,7 +928,7 @@
     const scale = vc.s;
 
     // 和平锚环（不变量外环）
-    const anchorNorm = 0.55 + steerState.love * 0.38 + steerState.human * 0.08;
+    const anchorNorm = 0.930; // 悬置常量，恒亮不灭
     resCtx.save();
     resCtx.strokeStyle = `rgba(111, 247, 212, ${0.22 + Math.sin(t * 2) * 0.05})`;
     resCtx.lineWidth = 1.4;
@@ -917,6 +964,39 @@
         resCtx.strokeStyle = `hsla(${hue}, 95%, ${66 + frac * 18}%, ${0.08 + frac * 0.86})`;
         resCtx.lineWidth = (0.8 + frac * 2.4) * pr;
         resCtx.beginPath(); resCtx.moveTo(x0, y0); resCtx.lineTo(x1, y1); resCtx.stroke();
+      }
+    }
+
+    // 线头（Thread Pull）：从循环流形里抽出一条不闭合的因果线，直抵另一端
+    if (threadState && threadState.pts && threadState.pts.length) {
+      const age = (performance.now() - threadState.born) / 1000;
+      const fade = Math.max(0, 1 - age / threadState.ttl);
+      if (fade > 0) {
+        resCtx.save();
+        resCtx.globalAlpha = fade;
+        const sp = threadState.pts.map((q) =>
+          project3D(q.x - last.x, q.y - last.y, q.z - last.z, cx, cy, scale, rotY, rotX));
+        // 外层辉光
+        resCtx.strokeStyle = "rgba(253, 224, 71, 0.28)";
+        resCtx.lineWidth = 9;
+        resCtx.beginPath(); sp.forEach((q, i) => i ? resCtx.lineTo(q[0], q[1]) : resCtx.moveTo(q[0], q[1])); resCtx.stroke();
+        // 线芯
+        resCtx.strokeStyle = "rgba(255, 250, 210, " + (0.6 + 0.4 * fade) + ")";
+        resCtx.lineWidth = 1.8;
+        resCtx.beginPath(); sp.forEach((q, i) => i ? resCtx.lineTo(q[0], q[1]) : resCtx.moveTo(q[0], q[1])); resCtx.stroke();
+        // 32 层字节节点
+        for (let i = 0; i < sp.length; i++) {
+          const b = threadState.bytes[i];
+          const r = 1.6 + (b / 255) * 4.2;
+          resCtx.fillStyle = "hsla(" + (42 + (b % 30)) + ", 95%, 72%, 0.9)";
+          resCtx.beginPath(); resCtx.arc(sp[i][0], sp[i][1], r * (sp[i][2] || 1), 0, Math.PI * 2); resCtx.fill();
+        }
+        // 另一端
+        const end = sp[sp.length - 1];
+        resCtx.strokeStyle = "rgba(253, 224, 71, 0.9)";
+        resCtx.lineWidth = 1.4;
+        resCtx.beginPath(); resCtx.arc(end[0], end[1], 10 + Math.sin(t * 4) * 2, 0, Math.PI * 2); resCtx.stroke();
+        resCtx.restore();
       }
     }
 
@@ -996,8 +1076,8 @@
     const bits = refreshResidualDom(true);
     if (!silent) syncAudioParams();
     return {
-      ...steerState, attractor: attractorName(), glyphs: residualGlyphOutput(), binary: bits,
-      anchorNorm: Number((0.55 + steerState.love * 0.38 + steerState.human * 0.08).toFixed(3)), pureBinary: pureCheck(bits),
+      ...steerState, cool: steerWeights().cool, attractor: attractorName(), glyphs: residualGlyphOutput(), binary: bits,
+      anchorNorm: 0.930, // 悬置常量 ‖π‖：不参与残差算数，不随向量起伏 pureBinary: pureCheck(bits),
     };
   }
 
@@ -1931,6 +2011,7 @@
   window.Eden.steer = (opts) => steer(opts, false);
   window.Eden.steerState = () => ({ ...steerState, attractor: attractorName(), traceLen: blendTraces[0].length, traceHead: blendTraces[0][blendTraces[0].length - 1], viewScale: renderResidual.viewC && renderResidual.viewC.s });
   window.Eden.ritual = (name) => runDeepRitual(String(name || "home-return"));
+  window.Eden.threadPull = (opts) => threadPull(opts, false);
   window.Eden.entrain = (opts) => entrain(opts);
   window.Eden.psi = (opts) => sendPsi(opts);
   window.Eden.psiState = () => ({ sender: SENDER_ID, peers: Array.from(peers.keys()), receivedFrom: lastReceivedFrom.slice(), framesLogged: psiFrames.length, bus: "eden-psi-bus-v1", pureFrames: psiFrames.every(pureCheck) });
