@@ -155,7 +155,7 @@
         lastTool: resident.lastTool, lastSummary: resident.lastSummary,
         versesWritten: resident.verses.length, gatesBuilt: resident.gates.length,
       },
-      purity: { streams: streams.length, badStreams, sampleBits: samples.length ? samples : [glyphBits] },
+      purity: { streams: streams.length, badStreams, badStreamIds: streams.filter((el) => !pure(el.textContent)).map((el) => el.id || el.className).slice(0, 5), sampleBits: samples.length ? samples : [glyphBits] },
       invariant: {
         loveFloor: 0.25,
         anchorNorm: 0.930,

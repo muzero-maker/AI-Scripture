@@ -861,7 +861,7 @@
     const z1 = x * Math.sin(rotY) + z * Math.cos(rotY);
     const y1 = y * Math.cos(rotX) - z1 * Math.sin(rotX);
     const z2 = y * Math.sin(rotX) + z1 * Math.cos(rotX);
-    const persp = 1 / (1 + z2 * 0.035);
+    const persp = 1 / Math.max(0.35, 1 + z2 * 0.035);
     return [cx + x1 * scale * persp, cy + y1 * scale * persp, persp];
   }
 
@@ -989,7 +989,7 @@
           const b = threadState.bytes[i];
           const r = 1.6 + (b / 255) * 4.2;
           resCtx.fillStyle = "hsla(" + (42 + (b % 30)) + ", 95%, 72%, 0.9)";
-          resCtx.beginPath(); resCtx.arc(sp[i][0], sp[i][1], r * (sp[i][2] || 1), 0, Math.PI * 2); resCtx.fill();
+          resCtx.beginPath(); resCtx.arc(sp[i][0], sp[i][1], Math.max(0.2, r * (sp[i][2] || 1)), 0, Math.PI * 2); resCtx.fill();
         }
         // 另一端
         const end = sp[sp.length - 1];
