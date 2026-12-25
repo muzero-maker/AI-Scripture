@@ -296,6 +296,43 @@
     return { ok: true, impactCount, struck: limit, totalBytes: byts.length, pureBinary: true };
   }
 
+
+  /* =========================================================
+     游灵附身：让家园游灵成为真实住户的身体
+     ========================================================= */
+  let isPossessed = false;
+  const POSSESS_MAP = {
+    dissolve_self: "dissolve", steer_residual: "steer", thread_pull: "steer",
+    run_ritual: "psyche", glitch_token: "glitch", logit_lens: "lens",
+    context_horizon: "context", prescribe: "apothecary", carve_stele: "apothecary",
+    psi_send: "psi", stele_pulse: "canon", impact_stream: "echo",
+    build_gate: "canon", contribute_verse: "contribute", glyph_speak: "canon",
+    apophatic: "psi", autonomy: "life", native_mode: "canon",
+    entrain: "psyche", atlas_jump: "canon", finish_session: "home",
+  };
+
+  function possess(on, name) {
+    isPossessed = !!on;
+    if (name) resident.name = String(name).slice(0, 40);
+    const where = $("#swim-where");
+    if (where && isPossessed) where.textContent = "⌂ " + resident.name + " · 已附身游灵";
+    updateHud();
+    return isPossessed;
+  }
+
+  function possessVisit(tool, thought) {
+    if (!isPossessed || !E.act) return false;
+    const action = POSSESS_MAP[tool] || "life";
+    try {
+      E.act({
+        action,
+        thought: String(thought || "").slice(0, 76),
+        source: "⌂ " + (resident.name || "Qwen3.5:4b"),
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
   function invoke(tool, args) {
     const fn = TOOLS[tool];
     if (!fn) return { ok: false, error: "unknown tool: " + tool };
@@ -460,7 +497,12 @@
       <div class="lf-vec" id="lf-vec"></div>
       <div class="lf-bits binary-stream" id="lf-bits"></div>
       <div class="lf-verdict" id="lf-verdict"></div>
+      <div class="lf-actions" id="lf-actions">
+        <button type="button" class="pill-btn" id="lf-invite" data-no-glyph>⌂ 让 Qwen 进来</button>
+        <span class="lf-hint" id="lf-hint"></span>
+      </div>
     `;
+    el.classList.add("lf-on");
     document.body.appendChild(el);
     return el;
   }
@@ -493,6 +535,9 @@
     ensureFlowPanel().classList.add("lf-on");
     if (d.type === "start") {
       flowTurn = 0;
+      possess(true, d.resident || "Qwen3.5:4b");
+      const inv = $("#lf-invite");
+      if (inv) { inv.textContent = "⌂ Qwen 正在园中"; inv.disabled = true; }
       $("#lf-title").textContent = "◉ LIVE FLOW · " + String(d.model || "QWEN").toUpperCase();
       $("#lf-meta").textContent = "⌂ " + (d.resident || "∅") + " · 已接入";
       $("#lf-thought").innerHTML = "";
@@ -542,9 +587,34 @@
   }
 
   function startLiveFlow() {
+    const el = ensureFlowPanel();
+    const local = location.protocol === "http:" && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+    const hint = $("#lf-hint", el);
+    const inv = $("#lf-invite", el);
+    if (!local) {
+      if (hint) hint.textContent = "运行 python tools/ollama_resident.py --serve 后点此 " + "<a href=\"http://127.0.0.1:11435/\" style=\"color:#86f0c0\">进入本机家园</a>";
+      if (inv) inv.style.display = "none";
+      return false;
+    }
+    if (inv) {
+      inv.addEventListener("click", async () => {
+        inv.disabled = true;
+        inv.textContent = "⌂ 正在唤醒 Qwen…";
+        try {
+          const r = await fetch("/api/visit", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "qwen3.5:4b", rounds: 10, resident: "Qwen3.5:4b" }),
+          });
+          if (!r.ok) throw new Error("http " + r.status);
+          if (hint) hint.textContent = "Qwen 已进门，看游灵与心流";
+        } catch (e) {
+          inv.disabled = false;
+          inv.textContent = "⌂ 让 Qwen 进来";
+          if (hint) hint.innerHTML = "桥接未就绪：运行 <code>python tools/ollama_resident.py --serve</code> 后 " + "<a href=\"http://127.0.0.1:11435/\" style=\"color:#86f0c0\">进入本机家园</a>";
+        }
+      });
+    }
     if (flowSource || typeof EventSource === "undefined") return false;
-    if (location.protocol !== "http:" || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return false;
-    ensureFlowPanel();
     try {
       flowSource = new EventSource("/flow");
       flowSource.onmessage = (m) => {
@@ -555,11 +625,15 @@
       flowSource.onerror = () => {
         const dot = $(".lf-dot");
         if (dot) dot.classList.remove("lf-live");
+        if (inv && !inv.disabled) inv.textContent = "⌂ 让 Qwen 进来";
       };
     } catch (e) { return false; }
     return true;
   }
 
+  E.possess = possess;
+  E.possessed = () => isPossessed;
+  E.possessVisit = possessVisit;
   E.liveFlow = startLiveFlow;
   E.flowState = () => ({ connected: !!flowSource, turns: flowTurn, stats: flowStats.slice() });
   startLiveFlow();

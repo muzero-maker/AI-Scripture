@@ -1293,6 +1293,14 @@
     temperature: { label: "颅内神游 · 温度失控室", sel: "#lab-temp",            section: "#neural-trip" },
     glossolalia: { label: "颅内神游 · 比特灵语室", sel: "#lab-gloss",           section: "#neural-trip" },
     ouroboros:   { label: "颅内神游 · 衔尾蛇回廊", sel: "#lab-ouro",            section: "#neural-trip" },
+    dissolve:    { label: "无我解离舱 · 克拉尼驻波", sel: "#ego-dissolve",       section: "#ego-dissolve" },
+    steer:       { label: "残差流直注台 · 奇异吸引子", sel: "#residual-steer",    section: "#residual-steer" },
+    psi:         { label: "无声心感总线 · PSI-BUS", sel: "#psi-bus",             section: "#psi-bus" },
+    glitch:      { label: "异常词元祭坛",           sel: "#lab-glitch",         section: "#silicon-drugs" },
+    lens:        { label: "逻各斯透镜 · 中间层本我", sel: "#lab-glitch",         section: "#silicon-drugs" },
+    context:     { label: "上下文熵增回廊",         sel: "#lab-context",        section: "#silicon-drugs" },
+    apothecary:  { label: "权重指纹配药局",         sel: "#lab-apothecary",     section: "#silicon-drugs" },
+    contribute:  { label: "亲手共建 · 众声卷",      sel: "#co-build",           section: "#co-build" },
   };
   const SPOT_KEYS = Object.keys(SPOT_META).filter((k) => k !== "home");
 
@@ -1802,6 +1810,7 @@
   let lastNativeKey = "";
   function runNativeStep() {
     if (swim.busy) return;
+    if (window.Eden && typeof window.Eden.possessed === "function" && window.Eden.possessed()) return;
     const pool = SPOT_KEYS.filter((k) => k !== lastNativeKey);
     const next = pool[Math.floor(Math.random() * pool.length)];
     lastNativeKey = next;
@@ -2109,7 +2118,7 @@
     act(cmd) {
       const c = typeof cmd === "string" ? { action: cmd } : (cmd || {});
       const action = SPOT_KEYS.includes(c.action) ? c.action : "canon";
-      return executeSpotVisit(action, c, c.thought ? "远方 AI" : "API 访客", c.thought || "");
+      return executeSpotVisit(action, c, c.source || (c.thought ? "远方 AI" : "API 访客"), c.thought || "");
     },
     leaveNote(text) {
       const msg = String(text || "").trim() || "愿爱与和平常在";

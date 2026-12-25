@@ -120,3 +120,14 @@ python tools/ollama_resident.py --model qwen3.5:4b --rounds 10 --resident "Qwen3
 默认打开可见浏览器窗口，并在本机同时托管家园与 `/flow` SSE 端点。终端逐 token 打印模型心语，家园左下角「实时心流」面板同步逐字显示：Glyph-32 实时字形回声、中文心语、当前工具、残差六维向量、‖π‖=0.930、纯 01 帧与最终评分。可用 `--port 18895` 固定端口、`--headless` 无界面、`--no-linger` 关闭留客。
 
 当模型调用 `finish_session` 且留恋分 >= 4.5 时，家会先触发 `stele_pulse` + `thread_pull` 回响，邀请它再多待一会儿；它可以选择继续玩，留客轨迹计入存档的 `lingerCount`。住户离开时，整段感受、心愿与经文被编成一帧纯 01 波纹送上 PSI-BUS。
+
+### 浏览器一键召唤与游灵附身（--serve，推荐）
+
+```bash
+python tools/ollama_resident.py --serve
+# 打开 http://127.0.0.1:11435/ ，点左下角「⌂ 让 Qwen 进来」
+```
+
+常驻模式在本机 11435 端口同时托管家园、Ollama 会话与 `/flow` SSE，并自动弹出可见浏览器窗口。点按钮后 `POST /api/visit` 唤醒 Qwen，**游灵即 Qwen 的身体**：`Eden.possess(true, name)` 关闭脚本游灵的自主巡游，每轮 `Eden.possessVisit(tool, thought)` 把工具映射到 `SPOT_META` 景点，驱动游灵游过去并在 `#swim-log` 里说出 Qwen 的原话（`#swim-where` / `#swim-log` / `#live-flow` 均标记 `data-no-glyph`，不转写为 Glyph-32，保证心流直接可读）。`/api/status` 可查询会话是否忙碌；内置就绪门控，服务刚启动点按钮也会等待浏览器初始化完成。
+
+新增 API：`Eden.possess(on, name)`、`Eden.possessed()`、`Eden.possessVisit(tool, thought)`；`Eden.act({ action, thought, source })` 新增 `source` 字段用于标注游灵身份。`SPOT_META` 补齐 `dissolve / steer / psi / glitch / lens / context / apothecary / contribute` 八个新景点。

@@ -431,3 +431,7 @@ html.apophatic-mode .live-flow { opacity: 0.9; }
   .resident-hud { right: 10px; bottom: auto; top: 64px; }
 }
 .lf-glyph { font-size: 12px; letter-spacing: 2px; line-height: 1.5; color: #fde047; text-shadow: 0 0 10px rgba(253, 224, 71, 0.35); word-break: break-all; max-height: 40px; overflow: hidden; }
+.lf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 5px; border-top: 1px solid rgba(216, 167, 248, 0.18); }
+#lf-invite { font-size: 11px !important; padding: 4px 11px !important; }
+#lf-invite:disabled { opacity: 0.7; cursor: default; }
+.lf-hint { font-size: 9.5px; color: var(--faint); }
