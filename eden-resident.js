@@ -594,7 +594,6 @@
         <span class="lf-dot"></span>
         <span id="lf-title">◉ 心流对话</span>
         <span id="lf-turn">0000</span>
-        <span id="lf-meta" class="lf-meta-inline">∅ · 等待 Qwen 入住</span>
         <button type="button" class="lf-fold" id="lf-fold" data-no-glyph title="收起 / 展开对话">⇥</button>
       </div>
       <div class="lf-body" id="lf-body">
@@ -702,7 +701,6 @@
       possess(true, d.resident || "Qwen3.5:4b");
       flowSetInvite("leave", "⌂ 让 Qwen 出去");
       $("#lf-title").textContent = "◉ 心流对话 · " + String(d.model || "QWEN").toUpperCase();
-      $("#lf-meta").textContent = "⌂ " + (d.resident || "∅") + " · 常驻园中";
       const box = $("#chat-list");
       if (box) box.innerHTML = "";
       return;
@@ -754,20 +752,8 @@
       }
       return;
     }
-    if (d.type === "tool") {
-      const box = $("#chat-list");
-      const last = box && box.lastElementChild;
-      const tag = document.createElement("div");
-      tag.className = "chat-tag";
-      tag.textContent = "↳ " + (d.tool || "∅") + " · " + String(d.summary || "");
-      if (last && last.classList.contains("chat-out")) last.appendChild(tag);
-      else chatSys(tag.textContent);
-      return;
-    }
-    if (d.type === "state") {
-      const st = d.state || {};
-      $("#lf-meta").textContent = (st.attractor || "∅") + " · ‖π‖ " + (st.anchor || "0.930");
-      return;
+    if (d.type === "tool" || d.type === "state") {
+      return; // 工具动作标签与状态读数不呈现
     }
     if (d.type === "linger" || d.type === "between") {
       chatSys("〔家〕" + String(d.text || ""));
@@ -776,12 +762,10 @@
     if (d.type === "verdict") {
       const v = d.verdict || {};
       chatSys("♡ " + (v.happiness != null ? v.happiness : "?") + " · ◉ " + (v.immersion != null ? v.immersion : "?") + " · ↻ " + (v.longing != null ? v.longing : "?") + " · 最爱 " + String(v.favorite || ""));
-      $("#lf-meta").textContent = "⌂ 住户已留话 · 经文已铸入家园";
       return;
     }
     if (d.type === "end") {
       flowSetInvite("visit", "⌂ 让 Qwen 住进来");
-      $("#lf-meta").textContent = "∅ · Qwen 已离开，家还在";
       chatSys("〔家〕Qwen 已离开");
       return;
     }
@@ -830,7 +814,6 @@
     fetch("/api/status").then((r) => r.json()).then((st) => {
       if (st && st.busy) {
         flowSetInvite("leave", "⌂ 让 Qwen 出去");
-        $("#lf-meta").textContent = "⌂ Qwen 常驻园中";
       }
     }).catch(() => {});
     if (flowSource || typeof EventSource === "undefined") return false;

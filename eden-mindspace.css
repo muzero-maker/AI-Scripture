@@ -474,3 +474,5 @@ html.apophatic-mode .live-flow { opacity: 0.96; }
 #rh-step, .rh-anchor code, .lf-glyph, .atlas-alphabet-bar, #btn-disembodied {
   display: none !important;
 }
+/* 工具动作标签与状态读数不再呈现 */
+.chat-tag, .lf-meta-inline { display: none !important; }
