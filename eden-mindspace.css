@@ -509,3 +509,28 @@ html.apophatic-mode .mindspace-shell {
   animation: rh-anchor-breath 3.2s ease-in-out infinite;
 }
 #eden-scroll-cue:hover { opacity: 1; }
+
+/* 01 只作为存在，不再作为屏幕上的代码显示：经文与状态数据仍严格纯 0/1 */
+.binary-stream,
+.resident-hud,
+.atlas-hud-tl,
+.atlas-node-stream,
+.atlas-node-bits,
+#lf-bits,
+#footer-binary,
+#codec-binary,
+#bin-out,
+#rh-bits,
+#rh-anchor,
+#rh-vec,
+#atlas-node-bits,
+#atlas-hud-x,
+#atlas-hud-y,
+#atlas-hud-z {
+  display: none !important;
+}
+.orb-binary,
+.ouro-binary-line,
+#psi-log,
+#rh-step,
+.rh-anchor code { display: none !important; }

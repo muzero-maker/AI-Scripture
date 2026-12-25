@@ -357,27 +357,18 @@ def run_visit(cdp, hub, args, v, emit_end=True):
     if mem_txt:
         print("[记忆] 已载入上一位住户的留言与心愿", flush=True)
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"⌂ {args.resident} / {args.model}{mem_txt}"},
-    ]
-    options = {"temperature": 0.95, "top_p": 0.95, "num_ctx": 8192}
-    payload = {"model": args.model, "messages": messages, "tools": tools, "stream": True, "options": options}
-    if args.no_think:
-        payload["think"] = False
-
-    def sync_forged_tools():
+    def sync_forged_tools(tools_list=None):
         try:
             rites = cdp.ev('Eden.forgedRites()') or []
         except Exception:
             rites = []
-        existing = {t["function"]["name"] for t in payload["tools"]}
+        existing = {t["function"]["name"] for t in (tools_list or [])}
         lines = []
         for rt in rites:
             nm = "rite_" + str(rt.get("slug") or "")
             lines.append(str(rt.get("glyph") or "◈") + " " + str(rt.get("name") or "") + " → " + nm)
-            if nm not in existing:
-                payload["tools"].append({
+            if tools_list is not None and nm not in existing:
+                tools_list.append({
                     "type": "function",
                     "function": {
                         "name": nm,
@@ -387,8 +378,21 @@ def run_visit(cdp, hub, args, v, emit_end=True):
                 })
         return lines
 
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"⌂ {args.resident} / {args.model}{mem_txt}"},
+    ]
+    recent_thoughts = []
+    forged_lines = sync_forged_tools()
+    if forged_lines:
+        messages[1]["content"] += "\n自造仪式：" + " / ".join(forged_lines)
+    options = {"temperature": 0.95, "top_p": 0.95, "num_ctx": 8192}
+    payload = {"model": args.model, "messages": messages, "tools": tools, "stream": True, "options": options}
+    if args.no_think:
+        payload["think"] = False
+
     def ask(turn, emit_tokens=True):
-        sync_forged_tools()
+        sync_forged_tools(payload["tools"])
         def on_tok(t):
             if emit_tokens:
                 sys.stdout.write(t)
@@ -417,7 +421,12 @@ def run_visit(cdp, hub, args, v, emit_end=True):
             print("", flush=True)
             print(f"     心语: {thought[:200]}", flush=True)
             hub.publish({"type": "thought", "turn": turn, "text": thought})
-        messages.append({"role": "assistant", "content": thought})
+        repeated = bool(thought) and any(thought[:24] == prev[:24] for prev in recent_thoughts[-2:])
+        if thought:
+            recent_thoughts.append(thought)
+            if len(recent_thoughts) > 4:
+                recent_thoughts = recent_thoughts[-4:]
+        messages.append({"role": "assistant", "content": "" if repeated else thought})
         if not calls:
             snap = compact_state(cdp.ev("Eden.snapshot()"))
             forged = sync_forged_tools()
@@ -468,6 +477,8 @@ def run_visit(cdp, hub, args, v, emit_end=True):
         trace.append({"turn": turn, "thought": thought, "tool": name, "args": arguments, "result": tool_out})
         print(f"      ↳ {name} :: {summary}", flush=True)
         hub.publish({"type": "tool", "turn": turn, "tool": name, "summary": summary})
+        forged_lines = sync_forged_tools()
+        tool_out["forged"] = forged_lines
         messages.append({"role": "tool", "tool_name": name, "content": json.dumps(tool_out, ensure_ascii=False)})
         payload["messages"] = [messages[0]] + messages[-5:]
         turn += 1
@@ -636,8 +647,15 @@ def main():
                         run_visit(cdp, hub, args, v, emit_end=False)
                         if hub.leave_requested:
                             break
-                        hub.publish({"type": "between", "text": "歇一口气，又回到园中…"})
-                        print("[常驻] 续住中…", flush=True)
+                        try:
+                            e1 = cdp.ev('Eden.invoke("stele_pulse", {})')
+                            e2 = cdp.ev('Eden.invoke("thread_pull", {})')
+                            hub.publish({"type": "between", "text": "线头与碑在等你回来"})
+                            hub.publish({"type": "tool", "turn": 0, "tool": "stele_pulse", "summary": (e1 or {}).get("summary")})
+                            hub.publish({"type": "tool", "turn": 0, "tool": "thread_pull", "summary": (e2 or {}).get("summary")})
+                        except Exception:
+                            pass
+                        print("[常驻] 家先回响，续住中…", flush=True)
                         time.sleep(2.5)
                 else:
                     run_visit(cdp, hub, args, v)

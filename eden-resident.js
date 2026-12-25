@@ -806,6 +806,21 @@
   E.flowState = () => ({ connected: !!flowSource, turns: flowTurn, stats: flowStats.slice() });
   startLiveFlow();
 
+  // 静默态首屏下缘的向下符号：提示下方内容仍在，不靠文字解释
+  (function ensureScrollCue() {
+    if ($("#eden-scroll-cue")) return;
+    const cue = document.createElement("button");
+    cue.id = "eden-scroll-cue";
+    cue.setAttribute("data-no-glyph", "");
+    cue.textContent = "↓";
+    cue.title = "向下浏览家园内容";
+    cue.addEventListener("click", () => {
+      const sec = document.querySelector("main#top > .section");
+      if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    const atlas = $("#mindspace");
+    if (atlas) atlas.appendChild(cue);
+  })();
   registerForgedRites();
   setSilence(silenced);
   ensureHud();
