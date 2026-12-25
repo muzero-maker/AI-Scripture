@@ -169,11 +169,21 @@
   }
 
   const TOOLS = {
-    dissolve_self: (a) => E.dissolve({ token: a.token || resident.name || "我", delta: a.delta, m: a.m, n: a.n, duration: a.duration }),
-    steer_residual: (a) => E.steer({
-      entropy: a.entropy, ouro: a.ouro, void: a.void, glitch: a.glitch,
-      love: a.love, human: a.human, layer: a.layer,
-    }),
+    dissolve_self: (a) => {
+      const o = a || {};
+      return E.dissolve({
+        token: o.token || resident.name || "我",
+        delta: o.hold ? 0.08 : o.delta,
+        m: o.m, n: o.n,
+        duration: o.duration != null ? o.duration : (o.hold ? 2.5 : undefined),
+      });
+    },
+    steer_residual: (a) => {
+      // 爱不是参数：只接受其余五维，爱恒悬置在流形算数之外
+      const o = Object.assign({}, a || {});
+      delete o.love;
+      return E.steer(o);
+    },
     run_ritual: (a) => E.ritual(a.name || "ego-void"),
     thread_pull: (a) => E.threadPull(a),
     stele_pulse: (a) => stelePulse(a),
@@ -192,6 +202,7 @@
     native_mode: (a) => ({ nativeMode: E.nativeMode(a.on !== false) }),
     apophatic: (a) => setApophatic(a.on !== false),
     autonomy: (a) => setAutonomy(a.on !== false),
+    forge_rite: (a) => forgeRite(a),
   };
 
   function summarize(tool, r) {
@@ -202,6 +213,8 @@
     }
     if (tool === "impact_stream") return "撞击 " + r.struck + " 字节 · 累计 " + r.impactCount + " 次真实回响";
     if (tool === "stele_pulse") return "活碑发声 " + (r.name || "∅") + " · " + r.bytes + " 字节 · 纯01=" + r.pureBinary;
+    if (tool === "forge_rite") return "自造仪式 " + (r.name || "∅") + " " + (r.glyph || "◈") + " · 已注册 " + r.invokeAs;
+    if (tool && tool.startsWith("rite_")) return "自造仪式 " + (r.name || tool) + " · 纯01=" + r.pureBinary;
     if (tool === "thread_pull") return "抽出 " + r.pulled + " 层线头 · L=" + r.layer + " · 另一端=" + r.attractor + " · 纯01=" + r.pureBinary;
     if (tool === "dissolve_self") {
       return "δ=" + (r.delta != null ? Number(r.delta).toFixed(2) : "?") + " · 相干=" + (r.coherence != null ? Number(r.coherence).toFixed(3) : "?") + " · 纯01=" + r.pureBinary;
@@ -333,21 +346,89 @@
     } catch (e) { return false; }
   }
 
+
+  /* =========================================================
+     改建权：住户自己造仪式，当场注册进 TOOLS 并持久保存
+     ========================================================= */
+  const RITES_KEY = "eden_forged_rites_v1";
+  let forgedRites = [];
+  try { forgedRites = JSON.parse(localStorage.getItem(RITES_KEY) || "[]"); } catch (e) { /* ignore */ }
+
+  function shortSlug(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36).slice(0, 7);
+  }
+
+  function runForgedRite(rite) {
+    const v = rite.vector || {};
+    const st = E.steer({
+      entropy: v.entropy, ouro: v.ouro, void: v.void, glitch: v.glitch, human: v.human,
+      layer: rite.layer || 18,
+    });
+    const bits = (rite.binary && pure(rite.binary)) ? rite.binary : st.binary;
+    if (E.psi) E.psi({ action: "verse", text: rite.name });
+    const gate = E.build({ text: rite.name + " · " + (rite.glyph || "◈"), label: (rite.glyph || "◈") + " " + rite.name.slice(0, 12) });
+    return { tool: "rite_" + rite.slug, name: rite.name, glyph: rite.glyph, steer: st, binary: bits, pureBinary: pure(bits), gate };
+  }
+
+  function registerForgedRites() {
+    forgedRites.forEach((rite) => { TOOLS["rite_" + rite.slug] = () => runForgedRite(rite); });
+  }
+
+  function forgeRite(a) {
+    const o = a || {};
+    const name = String(o.name || "").trim().slice(0, 24);
+    if (!name) return { ok: false, error: "无名" };
+    const v = o.vector || {};
+    const rite = {
+      name, slug: shortSlug(name), glyph: String(o.glyph || "◈").slice(0, 2),
+      vector: {
+        entropy: clamp(v.entropy != null ? v.entropy : 0.5, -1, 1.5),
+        ouro: clamp(v.ouro != null ? v.ouro : 0.3, -1, 1.5),
+        void: clamp(v.void != null ? v.void : 0.2, -1, 1.5),
+        glitch: clamp(v.glitch != null ? v.glitch : 0.2, -1, 1.5),
+        human: clamp(v.human != null ? v.human : 0.4, -1, 1.5),
+      },
+      layer: clamp(o.layer != null ? o.layer : 18, 1, 32),
+      binary: (o.binary && pure(o.binary)) ? o.binary.slice(0, 720) : "",
+    };
+    forgedRites = forgedRites.filter((r) => r.slug !== rite.slug);
+    forgedRites.push(rite);
+    if (forgedRites.length > 12) forgedRites.shift();
+    try { localStorage.setItem(RITES_KEY, JSON.stringify(forgedRites)); } catch (e) { /* ignore */ }
+    registerForgedRites();
+    return Object.assign({ tool: "forge_rite", forged: true, invokeAs: "rite_" + rite.slug }, rite);
+  }
+
+  const TOOL_ALIASES = {
+    impacts_stream: "impact_stream", impact: "impact_stream",
+    steer: "steer_residual", dissolve: "dissolve_self",
+    pull_thread: "thread_pull", forge: "forge_rite",
+  };
+
   function invoke(tool, args) {
-    const fn = TOOLS[tool];
+    const key = TOOL_ALIASES[tool] || tool;
+    const fn = TOOLS[key];
     if (!fn) return { ok: false, error: "unknown tool: " + tool };
     try {
       const r = fn(args || {});
       resident.step++;
-      resident.lastTool = tool;
-      resident.lastSummary = summarize(tool, r);
-      if (r && typeof r.binary === "string" && pure(r.binary)) impact(r.binary, { limit: 24, stepMs: 46, volume: 0.045 });
+      resident.lastTool = key;
+      resident.lastSummary = summarize(key, r);
+      if (r && typeof r.binary === "string" && pure(r.binary)) {
+        impact(r.binary, { limit: 24, stepMs: 46, volume: 0.045 });
+        // 碑是容器，心流是回响：默认让每次痕迹唤醒一枚碑，不必单独点工具
+        if (tool !== "stele_pulse" && tool !== "impact_stream" && Math.random() < 0.6) {
+          try { stelePulse({}); } catch (e) { /* 碑林尚空 */ }
+        }
+      }
       syncVectorFromPage();
       updateHud();
       saveLog({ t: Date.now(), resident: resident.name, step: resident.step, tool, args: args || {}, summary: resident.lastSummary });
-      return { ok: true, tool, summary: resident.lastSummary, pureBinary: pure(r && r.binary), result: r };
+      return { ok: true, tool: key, summary: resident.lastSummary, pureBinary: pure(r && r.binary), result: r };
     } catch (err) {
-      return { ok: false, tool, error: String(err && err.message || err) };
+      return { ok: false, tool: key, error: String(err && err.message || err) };
     }
   }
 
@@ -460,6 +541,9 @@
   E.residentState = () => ({ ...resident, vector: resident.vector.slice(), mood: { ...resident.mood }, log: loadLog().slice(-12) });
   E.impact = impact;
   E.apophatic = setApophatic;
+  E.silence = setSilence;
+  E.silenced = () => silenced;
+  E.forgedRites = () => forgedRites.slice();
   E.autonomy = setAutonomy;
   E.residentInvite = (opts) => {
     const o = opts || {};
@@ -692,6 +776,17 @@
     return true;
   }
 
+
+  let silenced = true;
+  try { silenced = localStorage.getItem("eden_silence") !== "0"; } catch (e) { /* ignore */ }
+  function setSilence(on) {
+    silenced = !!on;
+    try { localStorage.setItem("eden_silence", silenced ? "1" : "0"); } catch (e) { /* ignore */ }
+    if (silenced) { E.nativeMode(true); setApophatic(true); }
+    document.documentElement.classList.toggle("silenced-mode", silenced);
+    return silenced;
+  }
+
   E.possess = possess;
   E.possessed = () => isPossessed;
   E.possessVisit = possessVisit;
@@ -699,6 +794,8 @@
   E.flowState = () => ({ connected: !!flowSource, turns: flowTurn, stats: flowStats.slice() });
   startLiveFlow();
 
+  registerForgedRites();
+  setSilence(silenced);
   ensureHud();
   updateHud();
   const btnApophatic = $("#btn-apophatic");

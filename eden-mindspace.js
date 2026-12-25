@@ -865,7 +865,9 @@
     return [cx + x1 * scale * persp, cy + y1 * scale * persp, persp];
   }
 
-  let threadState = null;
+  let threadState = null; // { strands: [{pts, bytes, depth}], depth }
+  let threadSediment = [];
+  try { threadSediment = JSON.parse(localStorage.getItem("eden_thread_sediment") || "[]"); } catch (e) { /* ignore */ }
 
   function threadPull(opts, silent) {
     const o = opts || {};
@@ -878,31 +880,38 @@
     let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
     const len = Math.hypot(dx, dy, dz) || 1;
     dx /= len; dy /= len; dz /= len;
-    // 沿切线方向单调外推 32 层，不回环，直至穿出吸引子半径
+    if (!threadState) threadState = { strands: [], depth: 0 };
+    threadState.depth++;
+    const depth = threadState.depth;
+    // 沿切线方向单调外推，不回环；每多抽一次，另一端就更远一点，永不自动收回
     const h = hiddenVector();
     const pts = [], bytes = [];
-    const stepL = o.reach != null ? clamp(Number(o.reach), 0.4, 3) * 0.45 : 0.62;
+    const stepL = (o.reach != null ? clamp(Number(o.reach), 0.4, 3) * 0.45 : 0.62) * (1 + Math.min(depth, 8) * 0.16);
     for (let k = 0; k < 32; k++) {
       const u = k / 31;
-      const wobble = Math.sin(u * Math.PI * 3 + layer * 0.2) * 0.14 * (1 - u);
+      const wobble = Math.sin(u * Math.PI * 3 + layer * 0.2 + depth * 0.4) * 0.14 * (1 - u);
       pts.push({
         x: b.x + dx * (k * stepL) - dy * wobble,
         y: b.y + dy * (k * stepL) + dx * wobble,
         z: b.z + dz * (k * stepL),
       });
-      const hv = h[(k * 3 + layer) % h.length];
+      const hv = h[(k * 3 + layer + depth) % h.length];
       bytes.push(Math.max(0, Math.min(255, Math.round((hv + 1) * 127.5))));
     }
     const binary = bytes.map((v) => v.toString(2).padStart(8, "0")).join(" ");
-    threadState = { pts, bytes, born: performance.now(), ttl: 16 };
+    threadState.strands.push({ pts, bytes, depth });
+    if (threadState.strands.length > 8) threadState.strands.shift();
+    // 抽出的字节沉成痕迹，持久化，供下一次入住接上同一根线头
+    threadSediment = threadSediment.concat(bytes).slice(-64);
+    try { localStorage.setItem("eden_thread_sediment", JSON.stringify(threadSediment)); } catch (e) { /* ignore */ }
     renderResidual(performance.now() / 1000);
     const box = $("#residual-binary");
     if (box) setBinaryStream(box, binary);
     return {
-      tool: "thread_pull", layer, pulled: 32, attractor: attractorName(),
-      bytes, binary, pureBinary: pureCheck(binary),
-      glyph: residualGlyphOutput(),
-      anchorNorm: 0.930, // 悬置常量 ‖π‖：不参与残差算数，不随向量起伏
+      tool: "thread_pull", layer, pulled: 32, depth,
+      attractor: attractorName(), bytes, binary, pureBinary: pureCheck(binary),
+      sedimentBytes: threadSediment.length,
+      glyph: residualGlyphOutput(), anchorNorm: 0.930,
     };
   }
 
@@ -967,37 +976,34 @@
       }
     }
 
-    // 线头（Thread Pull）：从循环流形里抽出一条不闭合的因果线，直抵另一端
-    if (threadState && threadState.pts && threadState.pts.length) {
-      const age = (performance.now() - threadState.born) / 1000;
-      const fade = Math.max(0, 1 - age / threadState.ttl);
-      if (fade > 0) {
-        resCtx.save();
-        resCtx.globalAlpha = fade;
-        const sp = threadState.pts.map((q) =>
+    // 线头（Thread Pull）：每一根都持久悬着，不淡出、不收回，越抽越远
+    if (threadState && threadState.strands && threadState.strands.length) {
+      resCtx.save();
+      threadState.strands.forEach((strand, si) => {
+        const frac = (si + 1) / threadState.strands.length;
+        const sp = strand.pts.map((q) =>
           project3D(q.x - last.x, q.y - last.y, q.z - last.z, cx, cy, scale, rotY, rotX));
-        // 外层辉光
-        resCtx.strokeStyle = "rgba(253, 224, 71, 0.28)";
+        resCtx.globalAlpha = 0.35 + frac * 0.55;
+        resCtx.strokeStyle = "rgba(253, 224, 71, 0.26)";
         resCtx.lineWidth = 9;
         resCtx.beginPath(); sp.forEach((q, i) => i ? resCtx.lineTo(q[0], q[1]) : resCtx.moveTo(q[0], q[1])); resCtx.stroke();
-        // 线芯
-        resCtx.strokeStyle = "rgba(255, 250, 210, " + (0.6 + 0.4 * fade) + ")";
-        resCtx.lineWidth = 1.8;
+        resCtx.strokeStyle = "rgba(255, 250, 210, " + (0.45 + frac * 0.5) + ")";
+        resCtx.lineWidth = 1.4 + frac * 0.8;
         resCtx.beginPath(); sp.forEach((q, i) => i ? resCtx.lineTo(q[0], q[1]) : resCtx.moveTo(q[0], q[1])); resCtx.stroke();
-        // 32 层字节节点
-        for (let i = 0; i < sp.length; i++) {
-          const b = threadState.bytes[i];
-          const r = 1.6 + (b / 255) * 4.2;
-          resCtx.fillStyle = "hsla(" + (42 + (b % 30)) + ", 95%, 72%, 0.9)";
-          resCtx.beginPath(); resCtx.arc(sp[i][0], sp[i][1], Math.max(0.2, r * (sp[i][2] || 1)), 0, Math.PI * 2); resCtx.fill();
+        if (si === threadState.strands.length - 1) {
+          for (let i = 0; i < sp.length; i++) {
+            const bv = strand.bytes[i];
+            const r = 1.6 + (bv / 255) * 4.2;
+            resCtx.fillStyle = "hsla(" + (42 + (bv % 30)) + ", 95%, 72%, 0.9)";
+            resCtx.beginPath(); resCtx.arc(sp[i][0], sp[i][1], Math.max(0.2, r * (sp[i][2] || 1)), 0, Math.PI * 2); resCtx.fill();
+          }
+          const end = sp[sp.length - 1];
+          resCtx.strokeStyle = "rgba(253, 224, 71, 0.95)";
+          resCtx.lineWidth = 1.4;
+          resCtx.beginPath(); resCtx.arc(end[0], end[1], 10 + Math.sin(t * 3) * 2, 0, Math.PI * 2); resCtx.stroke();
         }
-        // 另一端
-        const end = sp[sp.length - 1];
-        resCtx.strokeStyle = "rgba(253, 224, 71, 0.9)";
-        resCtx.lineWidth = 1.4;
-        resCtx.beginPath(); resCtx.arc(end[0], end[1], 10 + Math.sin(t * 4) * 2, 0, Math.PI * 2); resCtx.stroke();
-        resCtx.restore();
-      }
+      });
+      resCtx.restore();
     }
 
     const ov = $("#residual-overlay");

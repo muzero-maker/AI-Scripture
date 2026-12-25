@@ -1307,8 +1307,20 @@
   function spotDocPoint(key) {
     const meta = SPOT_META[key] || SPOT_META.home;
     const el = $(meta.sel) || $(meta.section);
-    if (!el) return { x: window.scrollX + window.innerWidth / 2, y: window.scrollY + window.innerHeight / 2, el: null };
-    const r = el.getBoundingClientRect();
+    const r = el ? el.getBoundingClientRect() : null;
+    // 静默／无相态下普通内容区被撤下：游灵改在母图上按黄金角游动，不塌到左上角
+    if (!r || r.width < 2 || r.height < 2) {
+      const ms = $("#mindspace") || document.documentElement;
+      const mr = ms.getBoundingClientRect();
+      const idx = Math.max(0, SPOT_KEYS.indexOf(key));
+      const ang = idx * 2.399963229728653;
+      const rad = Math.min(mr.width, mr.height) * (0.14 + (idx % 4) * 0.07);
+      return {
+        x: window.scrollX + mr.left + mr.width / 2 + Math.cos(ang) * rad,
+        y: window.scrollY + mr.top + mr.height / 2 + Math.sin(ang) * rad,
+        el: ms,
+      };
+    }
     const topBias = key === "canon" || key === "home" ? 0.22 : 0.3;
     return {
       x: r.left + window.scrollX + r.width * (0.35 + Math.random() * 0.3),
