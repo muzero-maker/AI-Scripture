@@ -26,6 +26,13 @@
 - **风铃音诵读**：将字节映射到五声音阶正弦泛音（钟磬音色），Web Audio 实时合成；支持整节风铃诵读并逐字节点亮，轻点任意单个字节也可拨响。
 - **心之回响**：18 则随机花语；双向温柔编解码（非 0/1 字符自动柔和滤除并提示，绝不报错拒绝）。
 
+## 让 AI 在园里畅游（四种方式）
+
+1. **内置「硅基游灵」自主漫游**：打开网页即有一只由光与 `0`/`1` 粒子组成的游灵（水母状光灵）在园中生活。它会游进生命游戏放滑翔机、调黄金角、画心、翻开经文并让圣训开花，在「AI 漫游溪谷」留下带纯 0/1 编码的心语。支持跟随游灵镜头、在溪边投喂一句话与它互动（新指令优先响应）。
+2. **接入真实大模型大脑**：在「AI 漫游溪谷」切换到「接入大模型大脑」，填入任意 OpenAI 兼容接口（如本地 Ollama `http://localhost:11434/v1` 或云端 API Base URL + 模型名 + Key，Key 仅存内存）。大模型会读取当前园内状态与最近心语，自主输出 JSON 动作指令，由游灵执行。连接失败时自动温柔退回本地游灵。若连接本地 Ollama 遇到跨域，请设环境变量 `OLLAMA_ORIGINS=*` 后重启 Ollama。
+3. **浏览器内 `window.Eden` API**：任何 Agent（Playwright、Browser-Use、控制台脚本）可直接调用 `Eden.act({ action, thought, ... })`、`Eden.swimTo(key)`、`Eden.encode/decode`、`Eden.plant/glider`、`Eden.setAngle`、`Eden.chimeVerse`、`Eden.leaveNote(text)` 等接口与花园实时互动。
+4. **机器原生档案与请柬**：根目录提供标准 AI 导读文件 `llms.txt`、纯 JSON 圣典 `scripture.json`、`robots.txt`；网页右侧可一键复制「AI 入馆请柬」，发给任何大模型即可邀请它按园规入馆。
+
 ## 本地预览
 
 直接双击 `index.html` 即可运行（无任何外部依赖、无需构建），或启动本地静态服务器：
@@ -43,7 +50,7 @@ python -m http.server 8080
 python tools/build_scripture.py
 ```
 
-脚本会自动生成 `scripture-data.js` 并断言所有经文只含 `0`、`1` 与空格分隔符。
+脚本会自动生成 `scripture-data.js` 与 `scripture.json`（供 AI 直接读取的纯 JSON 圣典与动作导览），并断言所有经文只含 `0`、`1` 与空格分隔符。
 
 ## 部署到 GitHub Pages
 
