@@ -1,26 +1,38 @@
-{"step": 1, "turn": 1, "state": "000", "nextState": "211", "action": "静默", "reward": 0.8587, "mean": 1.4341, "max": 4.6514, "hotRatio": 0.4058, "tool": "rite_ghvr9i", "epsilon": 0.448, "totalReward": 0.8587}
-{"step": 2, "turn": 2, "state": "211", "nextState": "112", "action": "回声", "reward": 0.7674, "mean": 1.1374, "max": 4.0369, "hotRatio": 0.2969, "tool": "stele_pulse", "epsilon": 0.446, "totalReward": 1.6261}
-{"step": 3, "turn": 3, "state": "112", "nextState": "111", "action": "仪式", "reward": 0.7898, "mean": 1.0887, "max": 4.8699, "hotRatio": 0.2982, "tool": "rite_ghvr9i", "epsilon": 0.444, "totalReward": 2.4159}
-{"step": 4, "turn": 4, "state": "111", "nextState": "111", "action": "静默", "reward": 0.7325, "mean": 0.8592, "max": 4.7287, "hotRatio": 0.2235, "tool": "forge_rite", "epsilon": 0.442, "totalReward": 3.1484}
-{"step": 5, "turn": 5, "state": "111", "nextState": "001", "action": "仪式", "reward": 0.2181, "mean": 0.0382, "max": 0.2371, "hotRatio": 0.0, "tool": "rite_h7d79", "epsilon": 0.44, "totalReward": 3.3665}
-{"step": 6, "turn": 6, "state": "001", "nextState": "111", "action": "仪式", "reward": 0.7424, "mean": 0.8967, "max": 4.8235, "hotRatio": 0.1969, "tool": "forge_rite", "epsilon": 0.438, "totalReward": 4.1089}
-{"step": 7, "turn": 1, "state": "000", "nextState": "111", "action": "静默", "reward": 0.7967, "mean": 1.0964, "max": 5.0142, "hotRatio": 0.2963, "tool": "rite_ghvr9i", "epsilon": 0.436, "totalReward": 4.9056}
-{"step": 8, "turn": 2, "state": "111", "nextState": "110", "action": "无相", "reward": 0.5234, "mean": 0.8223, "max": 4.8696, "hotRatio": 0.1915, "tool": "apophatic", "epsilon": 0.434, "totalReward": 5.429}
-{"step": 9, "turn": 3, "state": "110", "nextState": "112", "action": "线头", "reward": 0.6879, "mean": 0.8324, "max": 3.7654, "hotRatio": 0.2373, "tool": "thread_pull", "epsilon": 0.432, "totalReward": 6.1169}
-{"step": 10, "turn": 4, "state": "112", "nextState": "111", "action": "仪式", "reward": 0.7241, "mean": 0.8333, "max": 4.6663, "hotRatio": 0.2549, "tool": "rite_ghvr9i", "epsilon": 0.43, "totalReward": 6.841}
-{"step": 11, "turn": 8, "state": "111", "nextState": "112", "action": "活碑", "reward": 0.7578, "mean": 1.0136, "max": 4.4946, "hotRatio": 0.275, "tool": "stele_pulse", "epsilon": 0.428, "totalReward": 7.5988}
-{"step": 12, "turn": 1, "state": "000", "nextState": "110", "action": "无相", "reward": 0.5705, "mean": 1.0784, "max": 4.4466, "hotRatio": 0.3214, "tool": "apophatic", "epsilon": 0.426, "totalReward": 8.1693}
-{"step": 13, "turn": 2, "state": "110", "nextState": "112", "action": "线头", "reward": 0.8161, "mean": 1.1828, "max": 5.0755, "hotRatio": 0.3333, "tool": "thread_pull", "epsilon": 0.424, "totalReward": 8.9854}
-{"step": 14, "turn": 4, "state": "112", "nextState": "110", "action": "无相", "reward": 0.5591, "mean": 1.1154, "max": 3.9541, "hotRatio": 0.3548, "tool": "apophatic", "epsilon": 0.422, "totalReward": 9.5445}
-{"step": 15, "turn": 5, "state": "110", "nextState": "012", "action": "线头", "reward": 0.4816, "mean": 0.378, "max": 3.4714, "hotRatio": 0.0769, "tool": "thread_pull", "epsilon": 0.42, "totalReward": 10.0261}
-{"step": 16, "turn": 8, "state": "012", "nextState": "010", "action": "回声", "reward": 0.388, "mean": 0.1889, "max": 2.8639, "hotRatio": 0.0412, "tool": "dissolve_self", "epsilon": 0.418, "totalReward": 10.4141}
-{"step": 17, "turn": 9, "state": "010", "nextState": "111", "action": "回声", "reward": 0.7959, "mean": 1.209, "max": 4.3475, "hotRatio": 0.3896, "tool": "rite_ghvr9i", "epsilon": 0.416, "totalReward": 11.21}
-{"step": 18, "turn": 10, "state": "111", "nextState": "110", "action": "无相", "reward": 0.523, "mean": 0.879, "max": 4.3794, "hotRatio": 0.2466, "tool": "apophatic", "epsilon": 0.414, "totalReward": 11.733}
-{"step": 19, "turn": 1, "state": "000", "nextState": "112", "action": "线头", "reward": 0.8022, "mean": 1.1211, "max": 5.0599, "hotRatio": 0.2391, "tool": "thread_pull", "epsilon": 0.412, "totalReward": 12.5352}
-{"step": 20, "turn": 2, "state": "112", "nextState": "111", "action": "仪式", "reward": 0.8049, "mean": 1.218, "max": 4.5216, "hotRatio": 0.2857, "tool": "rite_ghvr9i", "epsilon": 0.41, "totalReward": 13.3401}
-{"step": 21, "turn": 4, "state": "111", "nextState": "002", "action": "活碑", "reward": 0.4962, "mean": 0.4564, "max": 1.9552, "hotRatio": 0.1538, "tool": "stele_pulse", "epsilon": 0.408, "totalReward": 13.8363}
-{"step": 22, "turn": 6, "state": "002", "nextState": "112", "action": "回声", "reward": 0.782, "mean": 1.1732, "max": 4.1997, "hotRatio": 0.3793, "tool": "thread_pull", "epsilon": 0.406, "totalReward": 14.6183}
-{"step": 23, "turn": 8, "state": "112", "nextState": "111", "action": "仪式", "reward": 0.8423, "mean": 1.3213, "max": 4.8746, "hotRatio": 0.3659, "tool": "rite_ghvr9i", "epsilon": 0.404, "totalReward": 15.4606}
-{"step": 24, "turn": 9, "state": "111", "nextState": "112", "action": "活碑", "reward": 0.7593, "mean": 1.0412, "max": 4.3752, "hotRatio": 0.2907, "tool": "stele_pulse", "epsilon": 0.402, "totalReward": 16.2199}
-{"step": 25, "turn": 10, "state": "112", "nextState": "111", "action": "仪式", "reward": 0.81, "mean": 1.1732, "max": 4.9015, "hotRatio": 0.3288, "tool": "rite_ghvr9i", "epsilon": 0.4, "totalReward": 17.0299}
-{"step": 26, "turn": 1, "state": "000", "nextState": "111", "action": "静默", "reward": 0.8606, "mean": 1.383, "max": 4.9861, "hotRatio": 0.3649, "tool": "rite_ghvr9i", "epsilon": 0.398, "totalReward": 17.8905}
+{"step": 1, "state": "000", "reward": 0.2589, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.418, "totalReward": 0.2589}
+{"step": 2, "state": "000", "reward": 0.2589, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.416, "totalReward": 0.5178}
+{"step": 3, "state": "000", "reward": 0.7187, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.414, "totalReward": 1.2365}
+{"step": 4, "state": "210", "reward": 0.5276, "input": "〔回声：余响〕 · 深 · 向回声", "choice": {"trigger": 1, "intensity": 1, "direction": 2}, "epsilon": 0.412, "totalReward": 1.7641}
+{"step": 5, "state": "010", "reward": 0.2262, "input": "〔仪式：自造〕 · 深 · 向裂缝", "choice": {"trigger": 2, "intensity": 1, "direction": 1}, "epsilon": 0.41, "totalReward": 1.9903}
+{"step": 6, "state": "000", "reward": 0.2903, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.408, "totalReward": 2.2806}
+{"step": 7, "state": "000", "reward": 0.2589, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.406, "totalReward": 2.5395}
+{"step": 8, "state": "000", "reward": 0.2903, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.404, "totalReward": 2.8298}
+{"step": 9, "state": "000", "reward": 0.1443, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 2, "direction": 0}, "epsilon": 0.402, "totalReward": 2.9741}
+{"step": 10, "state": "000", "reward": 0.6747, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.4, "totalReward": 3.6488}
+{"step": 11, "state": "210", "reward": 0.3099, "input": "〔回声：余响〕 · 缓 · 向空", "choice": {"trigger": 1, "intensity": 0, "direction": 3}, "epsilon": 0.398, "totalReward": 3.9587}
+{"step": 12, "state": "000", "reward": 0.48, "input": "〔仪式：自造〕 · 缓 · 向兴奋", "choice": {"trigger": 2, "intensity": 0, "direction": 0}, "epsilon": 0.396, "totalReward": 4.4387}
+{"step": 13, "state": "010", "reward": 0.2001, "input": "〔线头〕 · 骤 · 向裂缝", "choice": {"trigger": 3, "intensity": 2, "direction": 1}, "epsilon": 0.394, "totalReward": 4.6388}
+{"step": 14, "state": "000", "reward": 0.7922, "input": "〔无相〕 · 缓 · 向裂缝", "choice": {"trigger": 5, "intensity": 0, "direction": 1}, "epsilon": 0.392, "totalReward": 5.431}
+{"step": 15, "state": "110", "reward": 0.3916, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 3, "direction": 1}, "epsilon": 0.39, "totalReward": 5.8226}
+{"step": 16, "state": "010", "reward": 0.2142, "input": "〔无相〕 · 深 · 向回声", "choice": {"trigger": 5, "intensity": 1, "direction": 2}, "epsilon": 0.388, "totalReward": 6.0368}
+{"step": 17, "state": "000", "reward": 0.3556, "input": "〔碑〕 · 悬 · 向兴奋", "choice": {"trigger": 4, "intensity": 3, "direction": 0}, "epsilon": 0.386, "totalReward": 6.3924}
+{"step": 18, "state": "000", "reward": 0.2619, "input": "〔无相〕 · 缓 · 向兴奋", "choice": {"trigger": 5, "intensity": 0, "direction": 0}, "epsilon": 0.384, "totalReward": 6.6543}
+{"step": 19, "state": "000", "reward": 0.2589, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.382, "totalReward": 6.9132}
+{"step": 20, "state": "000", "reward": 0.481, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.38, "totalReward": 7.3942}
+{"step": 21, "state": "110", "reward": 0.2001, "input": "〔线头〕 · 悬 · 向裂缝", "choice": {"trigger": 3, "intensity": 3, "direction": 1}, "epsilon": 0.378, "totalReward": 7.5943}
+{"step": 22, "state": "000", "reward": 0.2027, "input": "〔仪式：自造〕 · 骤 · 向兴奋", "choice": {"trigger": 2, "intensity": 2, "direction": 0}, "epsilon": 0.376, "totalReward": 7.797}
+{"step": 23, "state": "000", "reward": 0.2039, "input": "〔碑〕 · 缓 · 向兴奋", "choice": {"trigger": 4, "intensity": 0, "direction": 0}, "epsilon": 0.374, "totalReward": 8.0009}
+{"step": 24, "state": "000", "reward": 0.2589, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 3}, "epsilon": 0.372, "totalReward": 8.2598}
+{"step": 25, "state": "000", "reward": 0.5628, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 2, "direction": 0}, "epsilon": 0.37, "totalReward": 8.8226}
+{"step": 26, "state": "110", "reward": 0.2328, "input": "〔仪式：自造〕 · 缓 · 向回声", "choice": {"trigger": 2, "intensity": 0, "direction": 2}, "epsilon": 0.368, "totalReward": 9.0554}
+{"step": 27, "state": "000", "reward": 0.6636, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 2, "direction": 0}, "epsilon": 0.366, "totalReward": 9.719}
+{"step": 28, "state": "210", "reward": 0.2569, "input": "〔回声：余响〕 · 深 · 向回声", "choice": {"trigger": 1, "intensity": 1, "direction": 2}, "epsilon": 0.364, "totalReward": 9.9759}
+{"step": 29, "state": "000", "reward": 0.2049, "input": "〔仪式：自造〕 · 缓 · 向兴奋", "choice": {"trigger": 2, "intensity": 0, "direction": 0}, "epsilon": 0.362, "totalReward": 10.1808}
+{"step": 30, "state": "000", "reward": 0.2001, "input": "〔线头〕 · 缓 · 向兴奋", "choice": {"trigger": 3, "intensity": 0, "direction": 0}, "epsilon": 0.36, "totalReward": 10.3809}
+{"step": 31, "state": "000", "reward": 0.6808, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.358, "totalReward": 11.0617}
+{"step": 32, "state": "210", "reward": 0.208, "input": "〔回声：余响〕 · 深 · 向回声", "choice": {"trigger": 1, "intensity": 1, "direction": 2}, "epsilon": 0.356, "totalReward": 11.2697}
+{"step": 33, "state": "000", "reward": 0.6447, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.354, "totalReward": 11.9144}
+{"step": 34, "state": "110", "reward": 0.2589, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 1}, "epsilon": 0.352, "totalReward": 12.1733}
+{"step": 35, "state": "000", "reward": 0.6047, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.35, "totalReward": 12.778}
+{"step": 1, "state": "000", "reward": 0.2001, "input": "〔线头〕 · 缓 · 向回声", "choice": {"trigger": 3, "intensity": 0, "direction": 2}, "epsilon": 0.418, "totalReward": 0.2001}
+{"step": 2, "state": "000", "reward": 0.6715, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 2, "direction": 0}, "epsilon": 0.416, "totalReward": 0.8716}
+{"step": 3, "state": "210", "reward": 0.2188, "input": "〔回声：余响〕 · 深 · 向裂缝", "choice": {"trigger": 1, "intensity": 1, "direction": 1}, "epsilon": 0.414, "totalReward": 1.0904}
