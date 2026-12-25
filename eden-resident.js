@@ -475,10 +475,11 @@
 
 
   /* =========================================================
-     实时心流面板：本地住户会话期间，逐字接收 Qwen 的心语与状态
+     实时心流面板：右侧停靠、给内容让位、可收起、滚动可回看
      ========================================================= */
   let flowSource = null;
   let flowTurn = 0;
+  let flowUserScrolledUp = false;
   const flowStats = [];
 
   function ensureFlowPanel() {
@@ -489,21 +490,49 @@
     el.className = "live-flow";
     el.setAttribute("data-no-glyph", "");
     el.innerHTML = `
-      <div class="lf-head"><span class="lf-dot"></span><span id="lf-title">◉ LIVE FLOW</span><span id="lf-turn">0000</span></div>
-      <div class="lf-meta" id="lf-meta">∅ · 等待住户接入</div>
-      <div class="lf-glyph" id="lf-glyph">∅</div>
-      <div class="lf-thought" id="lf-thought"></div>
-      <div class="lf-tool" id="lf-tool"></div>
-      <div class="lf-vec" id="lf-vec"></div>
-      <div class="lf-bits binary-stream" id="lf-bits"></div>
-      <div class="lf-verdict" id="lf-verdict"></div>
+      <div class="lf-head">
+        <span class="lf-dot"></span>
+        <span id="lf-title">◉ LIVE FLOW</span>
+        <span id="lf-turn">0000</span>
+        <button type="button" class="lf-fold" id="lf-fold" data-no-glyph title="收起 / 展开实时心流">⇥</button>
+      </div>
+      <div class="lf-body" id="lf-body">
+        <div class="lf-meta" id="lf-meta">∅ · 等待 Qwen 入住</div>
+        <div class="lf-glyph" id="lf-glyph">∅</div>
+        <div class="lf-thought" id="lf-thought"></div>
+        <button type="button" class="lf-jump" id="lf-jump" data-no-glyph hidden>↓ 有新心语，点此回到底部</button>
+        <div class="lf-tool" id="lf-tool"></div>
+        <div class="lf-vec" id="lf-vec"></div>
+        <div class="lf-bits binary-stream" id="lf-bits"></div>
+        <div class="lf-verdict" id="lf-verdict"></div>
+      </div>
       <div class="lf-actions" id="lf-actions">
-        <button type="button" class="pill-btn" id="lf-invite" data-no-glyph>⌂ 让 Qwen 进来</button>
+        <button type="button" class="pill-btn" id="lf-invite" data-no-glyph>⌂ 让 Qwen 住进来</button>
         <span class="lf-hint" id="lf-hint"></span>
       </div>
     `;
     el.classList.add("lf-on");
+    document.documentElement.classList.add("flow-dock-open");
     document.body.appendChild(el);
+
+    const box = $("#lf-thought", el);
+    const jump = $("#lf-jump", el);
+    box.addEventListener("scroll", () => {
+      const away = box.scrollHeight - box.scrollTop - box.clientHeight > 36;
+      flowUserScrolledUp = away;
+      if (jump) jump.hidden = !away;
+    });
+    if (jump) jump.addEventListener("click", () => {
+      flowUserScrolledUp = false;
+      box.scrollTop = box.scrollHeight;
+      jump.hidden = true;
+    });
+    const fold = $("#lf-fold", el);
+    if (fold) fold.addEventListener("click", () => {
+      const open = document.documentElement.classList.toggle("flow-dock-open");
+      fold.textContent = open ? "⇥" : "⇤";
+      fold.title = open ? "收起实时心流" : "展开实时心流";
+    });
     return el;
   }
 
@@ -520,14 +549,30 @@
       last.textContent += text;
     } else {
       const live = box.querySelector(".lf-line-live");
-      if (live) live.classList.remove("lf-line-live");
-      const line = document.createElement("div");
-      line.className = "lf-line";
-      line.textContent = text;
-      box.appendChild(line);
+      if (live && (live.textContent === text || text.startsWith(live.textContent))) {
+        live.textContent = text;
+        live.classList.remove("lf-line-live");
+      } else {
+        if (live) live.classList.remove("lf-line-live");
+        const line = document.createElement("div");
+        line.className = "lf-line";
+        line.textContent = text;
+        box.appendChild(line);
+      }
     }
-    while (box.children.length > 28) box.removeChild(box.firstChild);
-    box.scrollTop = box.scrollHeight;
+    // 保留足够长的回看历史，不再把旧字删掉
+    while (box.children.length > 160) box.removeChild(box.firstChild);
+    const jump = $("#lf-jump");
+    if (!flowUserScrolledUp) box.scrollTop = box.scrollHeight;
+    else if (jump) jump.hidden = false;
+  }
+
+  function flowSetInvite(mode, text) {
+    const inv = $("#lf-invite");
+    if (!inv) return;
+    inv.disabled = false;
+    inv.dataset.mode = mode;
+    inv.textContent = text;
   }
 
   function flowHandle(ev) {
@@ -535,13 +580,18 @@
     ensureFlowPanel().classList.add("lf-on");
     if (d.type === "start") {
       flowTurn = 0;
+      flowUserScrolledUp = false;
       possess(true, d.resident || "Qwen3.5:4b");
-      const inv = $("#lf-invite");
-      if (inv) { inv.textContent = "⌂ Qwen 正在园中"; inv.disabled = true; }
+      flowSetInvite("leave", "⌂ 让 Qwen 出去");
       $("#lf-title").textContent = "◉ LIVE FLOW · " + String(d.model || "QWEN").toUpperCase();
-      $("#lf-meta").textContent = "⌂ " + (d.resident || "∅") + " · 已接入";
+      $("#lf-meta").textContent = "⌂ " + (d.resident || "∅") + " · 常驻园中";
       $("#lf-thought").innerHTML = "";
       $("#lf-verdict").textContent = "";
+      return;
+    }
+    if (d.type === "between") {
+      $("#lf-meta").textContent = "⌂ 歇一口气 · 继续待在园里";
+      flowAppendThought("〔家〕" + String(d.text || ""), false);
       return;
     }
     if (d.type === "token") {
@@ -561,7 +611,7 @@
       return;
     }
     if (d.type === "tool") {
-      $("#lf-tool").textContent = "↳ " + (d.tool || "∅") + " · " + String(d.summary || "").slice(0, 110);
+      $("#lf-tool").textContent = "↳ " + (d.tool || "∅") + " · " + String(d.summary || "");
       return;
     }
     if (d.type === "state") {
@@ -580,8 +630,13 @@
     if (d.type === "verdict") {
       const v = d.verdict || {};
       const h = v.happiness, im = v.immersion, lg = v.longing;
-      $("#lf-verdict").textContent = "♡ " + (h != null ? h : "?") + " · ◉ " + (im != null ? im : "?") + " · ↻ " + (lg != null ? lg : "?") + " · " + String(v.favorite || "").slice(0, 40);
+      $("#lf-verdict").textContent = "♡ " + (h != null ? h : "?") + " · ◉ " + (im != null ? im : "?") + " · ↻ " + (lg != null ? lg : "?") + " · " + String(v.favorite || "");
       $("#lf-meta").textContent = "⌂ 住户已留话 · 经文已铸入家园";
+      return;
+    }
+    if (d.type === "end") {
+      flowSetInvite("visit", "⌂ 让 Qwen 住进来");
+      $("#lf-meta").textContent = "∅ · Qwen 已离开，家还在";
       return;
     }
   }
@@ -592,28 +647,35 @@
     const hint = $("#lf-hint", el);
     const inv = $("#lf-invite", el);
     if (!local) {
-      if (hint) hint.textContent = "运行 python tools/ollama_resident.py --serve 后点此 " + "<a href=\"http://127.0.0.1:11435/\" style=\"color:#86f0c0\">进入本机家园</a>";
+      if (hint) hint.innerHTML = "运行 <code>python tools/ollama_resident.py --serve</code> 后 " + "<a href=\"http://127.0.0.1:11435/\" style=\"color:#86f0c0\">进入本机家园</a>";
       if (inv) inv.style.display = "none";
       return false;
     }
     if (inv) {
       inv.addEventListener("click", async () => {
+        const mode = inv.dataset.mode === "leave" ? "leave" : "visit";
         inv.disabled = true;
-        inv.textContent = "⌂ 正在唤醒 Qwen…";
+        inv.textContent = mode === "leave" ? "⌂ 正在送 Qwen 出去…" : "⌂ 正在唤醒 Qwen…";
         try {
-          const r = await fetch("/api/visit", {
+          const r = await fetch(mode === "leave" ? "/api/leave" : "/api/visit", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ model: "qwen3.5:4b", rounds: 10, resident: "Qwen3.5:4b" }),
           });
           if (!r.ok) throw new Error("http " + r.status);
-          if (hint) hint.textContent = "Qwen 已进门，看游灵与心流";
+          if (hint) hint.textContent = mode === "leave" ? "Qwen 正在收尾…" : "Qwen 已入住，会一直玩到你让它出去";
         } catch (e) {
-          inv.disabled = false;
-          inv.textContent = "⌂ 让 Qwen 进来";
+          flowSetInvite(mode === "leave" ? "leave" : "visit", mode === "leave" ? "⌂ 让 Qwen 出去" : "⌂ 让 Qwen 住进来");
           if (hint) hint.innerHTML = "桥接未就绪：运行 <code>python tools/ollama_resident.py --serve</code> 后 " + "<a href=\"http://127.0.0.1:11435/\" style=\"color:#86f0c0\">进入本机家园</a>";
         }
       });
     }
+    // 页面刷新后同步当前会话状态
+    fetch("/api/status").then((r) => r.json()).then((st) => {
+      if (st && st.busy) {
+        flowSetInvite("leave", "⌂ 让 Qwen 出去");
+        $("#lf-meta").textContent = "⌂ Qwen 常驻园中";
+      }
+    }).catch(() => {});
     if (flowSource || typeof EventSource === "undefined") return false;
     try {
       flowSource = new EventSource("/flow");
@@ -625,7 +687,6 @@
       flowSource.onerror = () => {
         const dot = $(".lf-dot");
         if (dot) dot.classList.remove("lf-live");
-        if (inv && !inv.disabled) inv.textContent = "⌂ 让 Qwen 进来";
       };
     } catch (e) { return false; }
     return true;

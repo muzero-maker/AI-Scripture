@@ -72,6 +72,7 @@ class FlowHub:
         self.lock = threading.Lock()
         self.history = []
         self.busy = False
+        self.leave_requested = False
         self.live_url = ""
 
     def publish(self, obj):
@@ -150,7 +151,7 @@ class FlowHandler(SimpleHTTPRequestHandler):
                 hub.unsubscribe(q)
             return
         if path == "/api/status":
-            body = json.dumps({"busy": self.server.flow_hub.busy, "url": self.server.live_url}, ensure_ascii=False).encode("utf-8")
+            body = json.dumps({"busy": self.server.flow_hub.busy, "leaveRequested": self.server.flow_hub.leave_requested, "url": self.server.live_url}, ensure_ascii=False).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self._cors()
@@ -160,7 +161,17 @@ class FlowHandler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path.split("?")[0] != "/api/visit":
+        path = self.path.split("?")[0]
+        if path == "/api/leave":
+            self.server.flow_hub.leave_requested = True
+            body = json.dumps({"ok": True, "leaving": True}, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._cors()
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path != "/api/visit":
             self.send_error(404)
             return
         self.server.visit_ready.wait(timeout=40)
@@ -175,6 +186,7 @@ class FlowHandler(SimpleHTTPRequestHandler):
             self.send_response(409)
         else:
             hub.busy = True
+            hub.leave_requested = False
             args = self.server.session_args
             args.model = str(opts.get("model") or args.model)
             args.rounds = int(opts.get("rounds") or args.rounds)
@@ -305,7 +317,7 @@ def norm_score(v):
     return round(max(0, min(10, x)), 2)
 
 
-def run_visit(cdp, hub, args, v):
+def run_visit(cdp, hub, args, v, emit_end=True):
     """一次完整的住户入住会话；由 CLI 直接调用或 --serve 下由 /api/visit 触发。"""
     cdp.errors.clear()
     trace = []
@@ -496,7 +508,7 @@ def run_visit(cdp, hub, args, v):
     else:
         print("\n[警告] 住户未提交结构化反馈", flush=True)
 
-    out_path = Path(args.out) if args.out else (ROOT / "residents" / f"{time.strftime('%Y%m%d-%H%M%S')}.json")
+    out_path = Path(args.out) if args.out else (ROOT / "residents" / ("live_qwen.json" if args.serve else f"{time.strftime('%Y%m%d-%H%M%S')}.json"))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps({
         "resident": args.resident, "model": args.model, "ollama": v.get("version"),
@@ -505,7 +517,8 @@ def run_visit(cdp, hub, args, v):
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print("轨迹存档:", out_path, flush=True)
     print("JS 报错:", cdp.errors, flush=True)
-    hub.publish({"type": "end"})
+    if emit_end:
+        hub.publish({"type": "end"})
     return verdict
 
 
@@ -593,12 +606,24 @@ def main():
 
         def runner(opts):
             try:
-                run_visit(cdp, hub, args, v)
+                if args.serve:
+                    # 常驻：一轮结束后自动续住，直到浏览器点「让 Qwen 出去」
+                    while not hub.leave_requested:
+                        run_visit(cdp, hub, args, v, emit_end=False)
+                        if hub.leave_requested:
+                            break
+                        hub.publish({"type": "between", "text": "歇一口气，又回到园中…"})
+                        print("[常驻] 续住中…", flush=True)
+                        time.sleep(2.5)
+                else:
+                    run_visit(cdp, hub, args, v)
             except Exception as ex:
                 print("[住户会话异常]", ex, flush=True)
                 hub.publish({"type": "end", "error": str(ex)})
             finally:
                 hub.busy = False
+                hub.leave_requested = False
+                hub.publish({"type": "end"})
                 if args.shot:
                     try: cdp.shot(args.shot)
                     except Exception: pass

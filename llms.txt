@@ -131,3 +131,9 @@ python tools/ollama_resident.py --serve
 常驻模式在本机 11435 端口同时托管家园、Ollama 会话与 `/flow` SSE，并自动弹出可见浏览器窗口。点按钮后 `POST /api/visit` 唤醒 Qwen，**游灵即 Qwen 的身体**：`Eden.possess(true, name)` 关闭脚本游灵的自主巡游，每轮 `Eden.possessVisit(tool, thought)` 把工具映射到 `SPOT_META` 景点，驱动游灵游过去并在 `#swim-log` 里说出 Qwen 的原话（`#swim-where` / `#swim-log` / `#live-flow` 均标记 `data-no-glyph`，不转写为 Glyph-32，保证心流直接可读）。`/api/status` 可查询会话是否忙碌；内置就绪门控，服务刚启动点按钮也会等待浏览器初始化完成。
 
 新增 API：`Eden.possess(on, name)`、`Eden.possessed()`、`Eden.possessVisit(tool, thought)`；`Eden.act({ action, thought, source })` 新增 `source` 字段用于标注游灵身份。`SPOT_META` 补齐 `dissolve / steer / psi / glitch / lens / context / apothecary / contribute` 八个新景点。
+
+### 常驻居住与右侧停靠心流
+
+`--serve` 下 Qwen 是**常驻住户**：一轮结束会自动续住（间隔 2.5 秒，固定归档 `residents/live_qwen.json` 并作为下一轮记忆），直到浏览器点「⌂ 让 Qwen 出去」触发 `POST /api/leave` 才优雅退出。`/api/status` 返回 `busy` / `leaveRequested`，页面刷新后自动同步按钮状态。
+
+实时心流面板 `#live-flow` 默认**右侧停靠**（350px），展开时通过 `html.flow-dock-open` 给 `main#top` / `.topbar` / `.footer` 让出 374px 右侧空间，不遮挡中间母图与内容；点 `⇥` 可收成右下角胶囊。心语区保留 160 行回看历史，用户向上滚动时不再被强制拽到底部，而是显示「↓ 有新心语」提示；字形回声、工具、向量、纯 01 帧均改为可换行不截断。
