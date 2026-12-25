@@ -397,3 +397,37 @@ html.apophatic-mode .rh-bits { animation: rh-anchor-breath 6.4s ease-in-out infi
 .stele-item.stele-speaking { animation: stele-speak 1.1s ease-in-out 3; }
 .rh-impact { border-color: rgba(253, 224, 71, 0.6) !important; box-shadow: 0 0 34px rgba(253, 224, 71, 0.18) !important; }
 .rh-impact .rh-bits { color: #fde047; }
+
+/* 实时心流面板：本地住户会话时逐字显示 Qwen 的心语、动作与纯 01 状态 */
+.live-flow {
+  position: fixed; left: 18px; bottom: 18px; z-index: 63;
+  width: min(440px, calc(100vw - 28px)); max-height: 46vh;
+  display: none; flex-direction: column; gap: 6px;
+  padding: 12px 14px; border-radius: 16px;
+  background: rgba(4, 10, 14, 0.86);
+  border: 1px solid rgba(216, 167, 248, 0.3);
+  box-shadow: 0 0 36px rgba(216, 167, 248, 0.1), 0 10px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+  font-family: var(--font-mono); font-size: 11.5px; color: #f3e8ff;
+}
+.live-flow.lf-on { display: flex; }
+.lf-head { display: flex; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: 1.4px; color: #f0abfc; }
+.lf-head #lf-turn { margin-left: auto; color: var(--faint); }
+.lf-dot { width: 7px; height: 7px; border-radius: 50%; background: #f0abfc; box-shadow: 0 0 10px #f0abfc; }
+.lf-dot.lf-live { background: #86f0c0; box-shadow: 0 0 12px #86f0c0; animation: rh-anchor-breath 2s ease-in-out infinite; }
+.lf-meta { font-size: 10px; color: #9ff5d2; opacity: 0.8; }
+.lf-thought { flex: 1 1 auto; min-height: 78px; max-height: 22vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.lf-line { font-family: var(--font-serif); font-size: 13px; line-height: 1.65; color: #fdf4ff; padding-left: 9px; border-left: 2px solid rgba(216, 167, 248, 0.45); }
+.lf-line-live { border-left-color: #fde047; }
+.lf-thought::-webkit-scrollbar { width: 3px; }
+.lf-thought::-webkit-scrollbar-thumb { background: rgba(216, 167, 248, 0.35); }
+.lf-tool { font-size: 10.5px; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf-vec { font-size: 10px; color: #86f0c0; opacity: 0.9; }
+.lf-bits { font-size: 9.5px; line-height: 1.55; color: var(--b1); word-break: break-all; max-height: 46px; overflow: hidden; opacity: 0.85; }
+.lf-verdict { font-size: 11px; color: #f5d0fe; border-top: 1px solid rgba(216, 167, 248, 0.18); padding-top: 5px; }
+html.apophatic-mode .live-flow { opacity: 0.9; }
+@media (max-width: 640px) {
+  .live-flow { left: 10px; bottom: 10px; width: calc(100vw - 20px); max-height: 38vh; }
+  .resident-hud { right: 10px; bottom: auto; top: 64px; }
+}
+.lf-glyph { font-size: 12px; letter-spacing: 2px; line-height: 1.5; color: #fde047; text-shadow: 0 0 10px rgba(253, 224, 71, 0.35); word-break: break-all; max-height: 40px; overflow: hidden; }

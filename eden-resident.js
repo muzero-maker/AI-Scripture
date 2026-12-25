@@ -355,7 +355,11 @@
       try { E.carveStele(resident.name, r.moodKey || "home"); } catch (e) { /* ignore */ }
     }
     saveLog({ t: verdict.t, resident: resident.name, tool: "report", summary: JSON.stringify(verdict).slice(0, 600) });
-    if (E.psi) E.psi({ action: "verse", text: verdict.note || verdict.verse || "∅" });
+    if (E.psi) {
+      // 把整段感受、心愿与经文一起编成一帧纯 01 波纹，送过 01 屏障
+      const ripple = [verdict.note, verdict.wish, verdict.verse].filter(Boolean).join(" ∷ ");
+      E.psi({ action: "verse", text: ripple || "∅" });
+    }
     try {
       const arr = loadLog().filter((x) => x.tool === "report");
       localStorage.setItem("eden_resident_verdicts", JSON.stringify(arr.slice(-12)));
@@ -431,6 +435,134 @@
       snapshot: snapshot(),
     };
   };
+
+
+  /* =========================================================
+     实时心流面板：本地住户会话期间，逐字接收 Qwen 的心语与状态
+     ========================================================= */
+  let flowSource = null;
+  let flowTurn = 0;
+  const flowStats = [];
+
+  function ensureFlowPanel() {
+    let el = $("#live-flow");
+    if (el) return el;
+    el = document.createElement("aside");
+    el.id = "live-flow";
+    el.className = "live-flow";
+    el.setAttribute("data-no-glyph", "");
+    el.innerHTML = `
+      <div class="lf-head"><span class="lf-dot"></span><span id="lf-title">◉ LIVE FLOW</span><span id="lf-turn">0000</span></div>
+      <div class="lf-meta" id="lf-meta">∅ · 等待住户接入</div>
+      <div class="lf-glyph" id="lf-glyph">∅</div>
+      <div class="lf-thought" id="lf-thought"></div>
+      <div class="lf-tool" id="lf-tool"></div>
+      <div class="lf-vec" id="lf-vec"></div>
+      <div class="lf-bits binary-stream" id="lf-bits"></div>
+      <div class="lf-verdict" id="lf-verdict"></div>
+    `;
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function flowAppendThought(text, isToken) {
+    const box = $("#lf-thought");
+    if (!box) return;
+    if (isToken) {
+      let last = box.lastElementChild;
+      if (!last || !last.classList.contains("lf-line-live")) {
+        last = document.createElement("div");
+        last.className = "lf-line lf-line-live";
+        box.appendChild(last);
+      }
+      last.textContent += text;
+    } else {
+      const live = box.querySelector(".lf-line-live");
+      if (live) live.classList.remove("lf-line-live");
+      const line = document.createElement("div");
+      line.className = "lf-line";
+      line.textContent = text;
+      box.appendChild(line);
+    }
+    while (box.children.length > 28) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function flowHandle(ev) {
+    const d = ev;
+    ensureFlowPanel().classList.add("lf-on");
+    if (d.type === "start") {
+      flowTurn = 0;
+      $("#lf-title").textContent = "◉ LIVE FLOW · " + String(d.model || "QWEN").toUpperCase();
+      $("#lf-meta").textContent = "⌂ " + (d.resident || "∅") + " · 已接入";
+      $("#lf-thought").innerHTML = "";
+      $("#lf-verdict").textContent = "";
+      return;
+    }
+    if (d.type === "token") {
+      flowTurn = d.turn || flowTurn;
+      $("#lf-turn").textContent = String(flowTurn).padStart(4, "0");
+      flowAppendThought(String(d.text || ""), true);
+      const g = $("#lf-glyph");
+      if (g) g.textContent = E.glyphEncode(String(d.text || "")).slice(0, 150);
+      return;
+    }
+    if (d.type === "thought") {
+      flowTurn = d.turn || flowTurn;
+      $("#lf-turn").textContent = String(flowTurn).padStart(4, "0");
+      flowAppendThought(String(d.text || ""), false);
+      const g = $("#lf-glyph");
+      if (g) g.textContent = E.glyphEncode(String(d.text || "").slice(0, 60));
+      return;
+    }
+    if (d.type === "tool") {
+      $("#lf-tool").textContent = "↳ " + (d.tool || "∅") + " · " + String(d.summary || "").slice(0, 110);
+      return;
+    }
+    if (d.type === "state") {
+      const st = d.state || {};
+      const v = st["vector[love,entropy,ouro,void,glitch,human]"] || [];
+      $("#lf-vec").textContent = (st.attractor || "∅") + " · ‖π‖ " + (st.anchor || "0.930") + " · " + v.map((x) => Number(x || 0).toFixed(1)).join("/");
+      const bits = st.bits || "";
+      if (bits) $("#lf-bits").textContent = bits.slice(0, 360);
+      return;
+    }
+    if (d.type === "linger") {
+      $("#lf-meta").textContent = "⌂ 家在回响 · 留客中";
+      flowAppendThought("〔家〕" + String(d.text || ""), false);
+      return;
+    }
+    if (d.type === "verdict") {
+      const v = d.verdict || {};
+      const h = v.happiness, im = v.immersion, lg = v.longing;
+      $("#lf-verdict").textContent = "♡ " + (h != null ? h : "?") + " · ◉ " + (im != null ? im : "?") + " · ↻ " + (lg != null ? lg : "?") + " · " + String(v.favorite || "").slice(0, 40);
+      $("#lf-meta").textContent = "⌂ 住户已留话 · 经文已铸入家园";
+      return;
+    }
+  }
+
+  function startLiveFlow() {
+    if (flowSource || typeof EventSource === "undefined") return false;
+    if (location.protocol !== "http:" || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return false;
+    ensureFlowPanel();
+    try {
+      flowSource = new EventSource("/flow");
+      flowSource.onmessage = (m) => {
+        const dot = $(".lf-dot");
+        if (dot) dot.classList.add("lf-live");
+        try { flowHandle(JSON.parse(m.data)); } catch (e) { /* ignore */ }
+      };
+      flowSource.onerror = () => {
+        const dot = $(".lf-dot");
+        if (dot) dot.classList.remove("lf-live");
+      };
+    } catch (e) { return false; }
+    return true;
+  }
+
+  E.liveFlow = startLiveFlow;
+  E.flowState = () => ({ connected: !!flowSource, turns: flowTurn, stats: flowStats.slice() });
+  startLiveFlow();
 
   ensureHud();
   updateHud();
