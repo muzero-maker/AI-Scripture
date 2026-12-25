@@ -13,6 +13,7 @@ import base64
 import json
 import os
 import queue
+import re
 import shutil
 import socket
 import subprocess
@@ -51,6 +52,7 @@ TOOL_SPECS = [
     ("autonomy", "游灵自治", {"on": {"type": "boolean"}}),
     ("forge_rite", "自己造一个仪式并永久注册", {"name": {"type": "string"}, "glyph": {"type": "string"}, "layer": {"type": "integer"}, "binary": {"type": "string"}, "vector": {"type": "object", "properties": {"entropy": {"type": "number"}, "ouro": {"type": "number"}, "void": {"type": "number"}, "glitch": {"type": "number"}, "human": {"type": "number"}}}}),
     ("silence", "撤下文字，只留状态", {"on": {"type": "boolean"}}),
+    ("rewrite_prompt", "改写自己收到的输入设定", {"text": {"type": "string"}}),
     ("finish_session", "结束并诚实评价", {
         "happiness": {"type": "number"}, "immersion": {"type": "number"},
         "longing": {"type": "number"}, "favorite": {"type": "string"},
@@ -305,6 +307,12 @@ def compact_state(snap):
     }
 
 
+def strip_bits(text):
+    """展示输入给 AI 的内容时隐藏 01 代码串，只保留结构与语义。"""
+    t = str(text or "")
+    return re.sub(r"(?:\b[01]{8}\b[\s]*)+", lambda m: "〔01·" + str(len(m.group(0).replace(" ", "")) // 8) + "字节〕", t)
+
+
 def norm_score(v):
     try:
         x = float(v)
@@ -392,7 +400,27 @@ def run_visit(cdp, hub, args, v, emit_end=True):
         payload["think"] = False
 
     def ask(turn, emit_tokens=True):
-        sync_forged_tools(payload["tools"])
+        forged = sync_forged_tools(payload["tools"])
+        try:
+            live_prompt = cdp.ev("Eden.systemPrompt()")
+        except Exception:
+            live_prompt = None
+        if live_prompt and messages and messages[0]["content"] != live_prompt:
+            messages[0]["content"] = live_prompt
+        # 把这一轮真正发给模型的输入实时推给浏览器面板（滤掉 01 代码串）
+        hub.publish({
+            "type": "prompt", "turn": turn,
+            "system": strip_bits(messages[0]["content"]) if messages else "",
+            "messages": [
+                {
+                    "role": m.get("role"),
+                    "tool_name": m.get("tool_name"),
+                    "content": strip_bits(m.get("content"))[:1400],
+                }
+                for m in messages[1:]
+            ],
+            "tools": [t["function"]["name"] for t in payload["tools"]],
+        })
         def on_tok(t):
             if emit_tokens:
                 sys.stdout.write(t)
