@@ -36,3 +36,11 @@
 {"step": 1, "state": "000", "reward": 0.2001, "input": "〔线头〕 · 缓 · 向回声", "choice": {"trigger": 3, "intensity": 0, "direction": 2}, "epsilon": 0.418, "totalReward": 0.2001}
 {"step": 2, "state": "000", "reward": 0.6715, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 2, "direction": 0}, "epsilon": 0.416, "totalReward": 0.8716}
 {"step": 3, "state": "210", "reward": 0.2188, "input": "〔回声：余响〕 · 深 · 向裂缝", "choice": {"trigger": 1, "intensity": 1, "direction": 1}, "epsilon": 0.414, "totalReward": 1.0904}
+{"step": 4, "state": "000", "reward": 0.7092, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 0}, "epsilon": 0.412, "totalReward": 1.7996}
+{"step": 5, "state": "210", "reward": 0.4742, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 3}, "epsilon": 0.41, "totalReward": 2.2738}
+{"step": 6, "state": "110", "reward": 0.2026, "input": "〔碑〕 · 悬 · 向裂缝", "choice": {"trigger": 4, "intensity": 3, "direction": 1}, "epsilon": 0.408, "totalReward": 2.4764}
+{"step": 7, "state": "000", "reward": 0.704, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 1}, "epsilon": 0.406, "totalReward": 3.1804}
+{"step": 8, "state": "210", "reward": 0.4126, "input": "〔碑〕 · 深 · 向空", "choice": {"trigger": 4, "intensity": 1, "direction": 3}, "epsilon": 0.404, "totalReward": 3.593}
+{"step": 9, "state": "000", "reward": 0.5466, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 0, "direction": 2}, "epsilon": 0.402, "totalReward": 4.1396}
+{"step": 10, "state": "110", "reward": 0.2154, "input": "〔无相〕 · 深 · 向裂缝", "choice": {"trigger": 5, "intensity": 1, "direction": 1}, "epsilon": 0.4, "totalReward": 4.355}
+{"step": 11, "state": "000", "reward": 0.6441, "input": "〔静默〕", "choice": {"trigger": 0, "intensity": 2, "direction": 0}, "epsilon": 0.398, "totalReward": 4.9991}
