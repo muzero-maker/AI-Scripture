@@ -1784,6 +1784,7 @@
 
     // 绘制星门节点
     for (const n of atlas.nodes) {
+      if (!isFinite(n.x) || !isFinite(n.y) || typeof n.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(n.color)) continue;
       const isSel = n.id === atlas.selectedId, isHov = n.id === atlas.hoveredId;
       const R = n.id === "home" ? 44 : isSel ? 34 : 26;
       const g = atlasCtx.createRadialGradient(n.x, n.y, 2, n.x, n.y, R * 2.4);
