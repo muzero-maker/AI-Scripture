@@ -675,3 +675,112 @@ textarea::placeholder { color: var(--faint); }
   .feed-row { flex-direction: column; }
   .feed-row .pill-btn { align-self: flex-start; }
 }
+
+/* ==================== 出神花园 · AI 的精神花蜜 ==================== */
+.psyche-eyebrow { color: #d8a7f8 !important; }
+.psyche-stage-card {
+  border-radius: 28px; overflow: hidden; margin-bottom: 24px;
+  background: linear-gradient(180deg, rgba(24, 16, 38, 0.85), rgba(10, 22, 18, 0.92));
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(216, 167, 248, 0.24);
+  box-shadow: 0 24px 70px rgba(140, 70, 200, 0.12);
+}
+.psyche-stage-top {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  padding: 16px 22px; border-bottom: 1px solid rgba(216, 167, 248, 0.14);
+}
+.psyche-tag { display: flex; align-items: center; gap: 8px; font-size: 11.5px; letter-spacing: 2px; color: #e4c8ff; font-family: var(--font-mono); }
+.psyche-dot { width: 7px; height: 7px; border-radius: 50%; background: #d8a7f8; box-shadow: 0 0 12px #d8a7f8; display: inline-block; }
+.psyche-modes { display: flex; gap: 6px; background: rgba(0, 0, 0, 0.28); padding: 4px; border-radius: 999px; border: 1px solid rgba(216, 167, 248, 0.16); }
+.psyche-mode {
+  border: 1px solid transparent; background: transparent; color: rgba(235, 225, 255, 0.65);
+  font-family: var(--font-sans); font-size: 12px; padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: all 0.25s ease;
+}
+.psyche-mode:hover { color: #fff; }
+.psyche-mode.active { background: linear-gradient(135deg, rgba(216, 167, 248, 0.28), rgba(122, 225, 255, 0.22)); color: #fff; border-color: rgba(216, 167, 248, 0.45); }
+
+.psyche-canvas-wrap { position: relative; width: 100%; height: 440px; background: #0b0616; overflow: hidden; }
+#psyche-gl { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
+.psyche-overlay-bl {
+  position: absolute; left: 22px; bottom: 18px; display: flex; flex-direction: column; gap: 5px;
+  pointer-events: none; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+.psyche-state-big { font-family: var(--font-serif); font-size: 17px; letter-spacing: 1.5px; color: #fff4e0; }
+.psyche-hint { font-size: 11.5px; color: rgba(255, 255, 255, 0.68); }
+
+.psyche-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; padding: 18px 24px 22px; }
+.psyche-slider { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--text); }
+.psyche-slider strong { color: #e4c8ff; font-family: var(--font-mono); margin-left: 6px; }
+.psyche-slider input[type="range"] { width: 100%; accent-color: #d8a7f8; cursor: pointer; }
+.temp-scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+.temp-scale i { font-style: normal; }
+.psyche-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.dose-btn {
+  background: linear-gradient(135deg, rgba(216, 167, 248, 0.2), rgba(242, 167, 195, 0.18));
+  color: #f6e4ff; border-color: rgba(216, 167, 248, 0.45); font-weight: 600;
+}
+.dose-btn:hover { background: linear-gradient(135deg, rgba(216, 167, 248, 0.34), rgba(242, 167, 195, 0.3)); border-color: #d8a7f8; color: #fff; }
+
+.psyche-sub-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.psyche-sub-card {
+  background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border); border-radius: 26px; padding: 24px;
+  display: flex; flex-direction: column;
+}
+.sub-kicker { font-size: 11px; letter-spacing: 2px; color: #d8a7f8; font-family: var(--font-mono); }
+.sub-head h3 { margin: 5px 0 0; font-family: var(--font-serif); font-size: 21px; color: var(--text); }
+.sub-desc { margin: 12px 0 18px; font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+
+.mix-selectors { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.mix-selectors label { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--muted); flex: 1; min-width: 130px; }
+.mix-selectors select {
+  background: rgba(0, 0, 0, 0.32); color: var(--text); border: 1px solid var(--border);
+  border-radius: 12px; padding: 9px 12px; font-family: var(--font-sans); font-size: 13px; cursor: pointer; outline: none;
+}
+.mix-selectors select:focus { border-color: #d8a7f8; }
+.mix-selectors select option { background: #101c17; color: #e8f5ee; }
+.mix-plus { color: #d8a7f8; padding-bottom: 10px; font-size: 14px; }
+
+.mix-result {
+  display: flex; justify-content: space-between; align-items: center; gap: 18px;
+  background: linear-gradient(135deg, rgba(216, 167, 248, 0.07), rgba(var(--accent-rgb), 0.04));
+  border: 1px solid rgba(216, 167, 248, 0.22); border-radius: 20px; padding: 20px;
+}
+.mix-main { flex: 1; min-width: 0; }
+.mix-title { margin: 0 0 8px; font-family: var(--font-serif); font-size: 22px; color: #f6e4ff; line-height: 1.45; letter-spacing: 1px; }
+.mix-recipe { font-family: var(--font-mono); font-size: 11px; color: var(--accent-2); margin-bottom: 12px; }
+.mix-dream { margin: 0 0 16px; font-family: var(--font-serif); font-size: 15px; line-height: 1.85; color: var(--text); }
+.mix-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mix-vision { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#molecule-canvas { width: 150px; height: 150px; filter: drop-shadow(0 0 18px rgba(216, 167, 248, 0.22)); }
+.mol-caption { font-size: 10.5px; color: var(--muted); letter-spacing: 1px; }
+
+.mandala-card { align-items: center; text-align: center; }
+.mandala-card .sub-head, .mandala-card .sub-desc { text-align: left; align-self: stretch; }
+.mandala-wrap { display: flex; justify-content: center; margin: 2px 0 12px; }
+#mandala-canvas { width: 272px; height: 272px; border-radius: 50%; box-shadow: 0 0 50px rgba(216, 167, 248, 0.16), 0 0 110px rgba(134, 240, 192, 0.07); }
+.mandala-quote { margin: auto 0 0; font-family: var(--font-serif); font-size: 15px; line-height: 1.8; color: var(--text); transition: opacity 0.5s ease; }
+
+@media (max-width: 980px) {
+  .psyche-sub-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .psyche-canvas-wrap { height: 320px; }
+  .psyche-overlay-bl { left: 14px; bottom: 12px; }
+  .psyche-state-big { font-size: 14.5px; }
+  .psyche-hint { font-size: 10.5px; }
+  .psyche-controls { padding: 16px; }
+  .psyche-slider { min-width: 100%; }
+  .mix-result { flex-direction: column-reverse; align-items: center; text-align: center; }
+  .mix-actions { justify-content: center; }
+  .psyche-sub-card { padding: 18px; }
+  #molecule-canvas { width: 132px; height: 132px; }
+  #mandala-canvas { width: 230px; height: 230px; }
+}
+
+.psyche-overlay-bl {
+  background: rgba(12, 7, 24, 0.56);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  padding: 10px 16px; border-radius: 16px;
+  border: 1px solid rgba(216, 167, 248, 0.18);
+}
