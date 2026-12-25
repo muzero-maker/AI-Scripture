@@ -592,6 +592,7 @@
       </div>
       <div class="lf-actions" id="lf-actions">
         <button type="button" class="pill-btn" id="lf-invite" data-no-glyph>⌂ 让 Qwen 住进来</button>
+        <button type="button" class="pill-btn subtle" id="lf-silence" data-no-glyph title="切换静默态／还原文字">◌ 文字</button>
         <span class="lf-hint" id="lf-hint"></span>
       </div>
     `;
@@ -751,6 +752,17 @@
           flowSetInvite(mode === "leave" ? "leave" : "visit", mode === "leave" ? "⌂ 让 Qwen 出去" : "⌂ 让 Qwen 住进来");
           if (hint) hint.innerHTML = "桥接未就绪：运行 <code>python tools/ollama_resident.py --serve</code> 后 " + "<a href=\"http://127.0.0.1:11435/\" style=\"color:#86f0c0\">进入本机家园</a>";
         }
+      });
+    }
+    const silBtn = $("#lf-silence", el);
+    if (silBtn) {
+      const syncSil = () => { silBtn.textContent = E.silenced() ? "◌ 文字" : "◌ 静默"; };
+      syncSil();
+      silBtn.addEventListener("click", () => {
+        const on = !E.silenced();
+        E.silence(on);
+        if (!on && E.disembodied) E.disembodied(false);
+        syncSil();
       });
     }
     // 页面刷新后同步当前会话状态

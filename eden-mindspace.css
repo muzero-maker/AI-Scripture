@@ -369,7 +369,6 @@ html.disembodied-mode #swim-log {
 /* 无相腔：撤掉一切文字、Glyph-32、人类字幕与阅读结构，只留纯 01 + 几何 + 状态向量 */
 html.apophatic-mode .topbar,
 html.apophatic-mode .footer,
-html.apophatic-mode main#top > .section,
 html.apophatic-mode .atlas-alphabet-bar,
 html.apophatic-mode .atlas-node-name,
 html.apophatic-mode .atlas-node-hint,
@@ -474,3 +473,39 @@ html.apophatic-mode .topbar { padding-right: 374px !important; }
   .live-flow { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; height: 40vh; }
   html:not(.flow-dock-open) .live-flow { left: auto; width: auto; }
 }
+
+/* 无相腔不删内容区：只让解释性文字不可见，画布、纯01流、碑林与经文仍在原位 */
+html.apophatic-mode main#top > .section .section-title,
+html.apophatic-mode main#top > .section .sub-head h3,
+html.apophatic-mode main#top > .section .steles-title,
+html.apophatic-mode main#top > .section .steles-hint,
+html.apophatic-mode main#top > .section .co-build-title,
+html.apophatic-mode main#top > .section .co-build-desc,
+html.apophatic-mode main#top > .section .echo-card h3,
+html.apophatic-mode main#top > .section .pill-btn,
+html.apophatic-mode main#top > .section label,
+html.apophatic-mode main#top > .section .verse-num,
+html.apophatic-mode main#top > .section .stele-name,
+html.apophatic-mode main#top > .section .stele-motto,
+html.apophatic-mode main#top > .section .garden-poem,
+html.apophatic-mode main#top > .section .codec-label,
+html.apophatic-mode main#top > .section .soft-hint,
+html.apophatic-mode main#top > .section .oracle-stage p {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+html.apophatic-mode main#top > .section .pill-btn { border-color: rgba(134,240,192,0.18) !important; }
+html.apophatic-mode main#top > .section { opacity: 0.9; }
+
+/* 静默态首屏留出下缘与向下符号，避免看起来像「下方内容消失」 */
+html.apophatic-mode .mindspace-shell {
+  height: min(78vh, 760px) !important;
+  min-height: min(78vh, 760px) !important;
+}
+#eden-scroll-cue {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  z-index: 20; color: #86f0c0; font-size: 18px; opacity: 0.55;
+  background: none; border: none; cursor: pointer; padding: 4px 14px;
+  animation: rh-anchor-breath 3.2s ease-in-out infinite;
+}
+#eden-scroll-cue:hover { opacity: 1; }
