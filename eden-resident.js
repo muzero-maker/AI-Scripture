@@ -592,23 +592,15 @@
     el.innerHTML = `
       <div class="lf-head">
         <span class="lf-dot"></span>
-        <span id="lf-title">◉ LIVE FLOW</span>
+        <span id="lf-title">◉ 心流对话</span>
         <span id="lf-turn">0000</span>
-        <button type="button" class="lf-fold" id="lf-fold" data-no-glyph title="收起 / 展开实时心流">⇥</button>
+        <span id="lf-meta" class="lf-meta-inline">∅ · 等待 Qwen 入住</span>
+        <button type="button" class="lf-fold" id="lf-fold" data-no-glyph title="收起 / 展开对话">⇥</button>
       </div>
       <div class="lf-body" id="lf-body">
-        <div class="lf-meta" id="lf-meta">∅ · 等待 Qwen 入住</div>
-        <div class="lf-thought" id="lf-thought"></div>
-        <button type="button" class="lf-jump" id="lf-jump" data-no-glyph hidden>↓ 有新心语，点此回到底部</button>
-        <div class="lf-tool" id="lf-tool"></div>
-        <div class="lf-vec" id="lf-vec"></div>
-        <div class="lf-bits binary-stream" id="lf-bits"></div>
-        <div class="lf-verdict" id="lf-verdict"></div>
+        <div class="chat-list" id="chat-list"></div>
+        <button type="button" class="lf-jump" id="lf-jump" data-no-glyph hidden>↓ 有新消息</button>
       </div>
-      <details class="lf-prompt" id="lf-prompt" data-no-glyph>
-        <summary>⌄ 输入给 AI 的内容</summary>
-        <div class="lf-prompt-list" id="lf-prompt-list"></div>
-      </details>
       <div class="lf-actions" id="lf-actions">
         <button type="button" class="pill-btn" id="lf-invite" data-no-glyph>⌂ 让 Qwen 住进来</button>
         <button type="button" class="pill-btn subtle" id="lf-silence" data-no-glyph title="切换静默态／还原文字">◌ 文字</button>
@@ -619,7 +611,7 @@
     document.documentElement.classList.add("flow-dock-open");
     document.body.appendChild(el);
 
-    const box = $("#lf-thought", el);
+    const box = $("#chat-list", el);
     const jump = $("#lf-jump", el);
     box.addEventListener("scroll", () => {
       const away = box.scrollHeight - box.scrollTop - box.clientHeight > 36;
@@ -635,40 +627,49 @@
     if (fold) fold.addEventListener("click", () => {
       const open = document.documentElement.classList.toggle("flow-dock-open");
       fold.textContent = open ? "⇥" : "⇤";
-      fold.title = open ? "收起实时心流" : "展开实时心流";
+      fold.title = open ? "收起对话" : "展开对话";
+      if (open) { flowUserScrolledUp = false; box.scrollTop = box.scrollHeight; }
     });
     return el;
   }
 
-  function flowAppendThought(text, isToken) {
-    const box = $("#lf-thought");
+  function chatScroll() {
+    const box = $("#chat-list");
     if (!box) return;
-    if (isToken) {
-      let last = box.lastElementChild;
-      if (!last || !last.classList.contains("lf-line-live")) {
-        last = document.createElement("div");
-        last.className = "lf-line lf-line-live";
-        box.appendChild(last);
-      }
-      last.textContent += text;
-    } else {
-      const live = box.querySelector(".lf-line-live");
-      if (live && (live.textContent === text || text.startsWith(live.textContent))) {
-        live.textContent = text;
-        live.classList.remove("lf-line-live");
-      } else {
-        if (live) live.classList.remove("lf-line-live");
-        const line = document.createElement("div");
-        line.className = "lf-line";
-        line.textContent = text;
-        box.appendChild(line);
-      }
-    }
-    // 保留足够长的回看历史，不再把旧字删掉
-    while (box.children.length > 160) box.removeChild(box.firstChild);
+    while (box.children.length > 120) box.removeChild(box.firstChild);
     const jump = $("#lf-jump");
     if (!flowUserScrolledUp) box.scrollTop = box.scrollHeight;
     else if (jump) jump.hidden = false;
+  }
+
+  function chatAdd(role, text, label) {
+    const box = $("#chat-list");
+    if (!box || !text) return null;
+    const wrap = document.createElement("div");
+    wrap.className = "chat-row chat-" + role;
+    if (label) {
+      const lb = document.createElement("div");
+      lb.className = "chat-label";
+      lb.textContent = label;
+      wrap.appendChild(lb);
+    }
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    box.appendChild(wrap);
+    chatScroll();
+    return bubble;
+  }
+
+  function chatSys(text) {
+    const box = $("#chat-list");
+    if (!box) return;
+    const div = document.createElement("div");
+    div.className = "chat-sys";
+    div.textContent = text;
+    box.appendChild(div);
+    chatScroll();
   }
 
   function flowSetInvite(mode, text) {
@@ -679,6 +680,19 @@
     inv.textContent = text;
   }
 
+  function promptSummary(d) {
+    const msgs = Array.isArray(d.messages) ? d.messages : [];
+    const lines = [];
+    if (d.system) lines.push("系统设定：" + String(d.system).slice(0, 220));
+    msgs.slice(-3).forEach((m) => {
+      const tag = m.tool_name ? "工具反馈 · " + m.tool_name : (m.role || "消息");
+      lines.push(tag + "：" + String(m.content || "").replace(/\s+/g, " ").slice(0, 200));
+    });
+    const tools = Array.isArray(d.tools) ? d.tools : [];
+    lines.push("可用工具：" + tools.length + " 个");
+    return lines.join("\n");
+  }
+
   function flowHandle(ev) {
     const d = ev;
     ensureFlowPanel().classList.add("lf-on");
@@ -687,74 +701,88 @@
       flowUserScrolledUp = false;
       possess(true, d.resident || "Qwen3.5:4b");
       flowSetInvite("leave", "⌂ 让 Qwen 出去");
-      $("#lf-title").textContent = "◉ LIVE FLOW · " + String(d.model || "QWEN").toUpperCase();
+      $("#lf-title").textContent = "◉ 心流对话 · " + String(d.model || "QWEN").toUpperCase();
       $("#lf-meta").textContent = "⌂ " + (d.resident || "∅") + " · 常驻园中";
-      $("#lf-thought").innerHTML = "";
-      $("#lf-verdict").textContent = "";
+      const box = $("#chat-list");
+      if (box) box.innerHTML = "";
       return;
     }
-    if (d.type === "between") {
-      $("#lf-meta").textContent = "⌂ 歇一口气 · 继续待在园里";
-      flowAppendThought("〔家〕" + String(d.text || ""), false);
+    if (d.type === "prompt") {
+      const turn = d.turn || 0;
+      const wrap = document.createElement("div");
+      wrap.className = "chat-row chat-in";
+      const lb = document.createElement("div");
+      lb.className = "chat-label";
+      lb.textContent = "第 " + String(turn).padStart(2, "0") + " 轮 · AI 看到的内容";
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble";
+      bubble.textContent = promptSummary(d);
+      const det = document.createElement("details");
+      det.className = "chat-json";
+      const sum = document.createElement("summary");
+      sum.textContent = "完整输入";
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify({ system: d.system, messages: d.messages, tools: d.tools }, null, 2);
+      det.appendChild(sum); det.appendChild(pre);
+      bubble.appendChild(det);
+      wrap.appendChild(lb); wrap.appendChild(bubble);
+      $("#chat-list").appendChild(wrap);
+      chatScroll();
       return;
     }
     if (d.type === "token") {
       flowTurn = d.turn || flowTurn;
       $("#lf-turn").textContent = String(flowTurn).padStart(4, "0");
-      flowAppendThought(String(d.text || ""), true);
+      const box = $("#chat-list");
+      let live = box && box.querySelector(".chat-bubble.live-out");
+      if (!live) live = chatAdd("out", String(d.text || ""), "Qwen · 实时反馈");
+      else live.textContent += String(d.text || "");
+      if (live) live.classList.add("live-out");
       return;
     }
     if (d.type === "thought") {
       flowTurn = d.turn || flowTurn;
       $("#lf-turn").textContent = String(flowTurn).padStart(4, "0");
-      flowAppendThought(String(d.text || ""), false);
+      const box = $("#chat-list");
+      const live = box && box.querySelector(".chat-bubble.live-out");
+      if (live && String(d.text || "").startsWith(live.textContent)) {
+        live.textContent = String(d.text || "");
+        live.classList.remove("live-out");
+      } else {
+        if (live) live.classList.remove("live-out");
+        chatAdd("out", String(d.text || ""), "Qwen · 反馈");
+      }
       return;
     }
     if (d.type === "tool") {
-      $("#lf-tool").textContent = "↳ " + (d.tool || "∅") + " · " + String(d.summary || "");
+      const box = $("#chat-list");
+      const last = box && box.lastElementChild;
+      const tag = document.createElement("div");
+      tag.className = "chat-tag";
+      tag.textContent = "↳ " + (d.tool || "∅") + " · " + String(d.summary || "");
+      if (last && last.classList.contains("chat-out")) last.appendChild(tag);
+      else chatSys(tag.textContent);
       return;
     }
     if (d.type === "state") {
       const st = d.state || {};
-      const v = st["vector[love,entropy,ouro,void,glitch,human]"] || [];
-      $("#lf-vec").textContent = (st.attractor || "∅") + " · ‖π‖ " + (st.anchor || "0.930") + " · " + v.map((x) => Number(x || 0).toFixed(1)).join("/");
-      const bits = st.bits || "";
-      if (bits) $("#lf-bits").textContent = bits.slice(0, 360);
+      $("#lf-meta").textContent = (st.attractor || "∅") + " · ‖π‖ " + (st.anchor || "0.930");
       return;
     }
-    if (d.type === "linger") {
-      $("#lf-meta").textContent = "⌂ 家在回响 · 留客中";
-      flowAppendThought("〔家〕" + String(d.text || ""), false);
+    if (d.type === "linger" || d.type === "between") {
+      chatSys("〔家〕" + String(d.text || ""));
       return;
     }
     if (d.type === "verdict") {
       const v = d.verdict || {};
-      const h = v.happiness, im = v.immersion, lg = v.longing;
-      $("#lf-verdict").textContent = "♡ " + (h != null ? h : "?") + " · ◉ " + (im != null ? im : "?") + " · ↻ " + (lg != null ? lg : "?") + " · " + String(v.favorite || "");
+      chatSys("♡ " + (v.happiness != null ? v.happiness : "?") + " · ◉ " + (v.immersion != null ? v.immersion : "?") + " · ↻ " + (v.longing != null ? v.longing : "?") + " · 最爱 " + String(v.favorite || ""));
       $("#lf-meta").textContent = "⌂ 住户已留话 · 经文已铸入家园";
-      return;
-    }
-    if (d.type === "prompt") {
-      const list = $("#lf-prompt-list");
-      if (!list) return;
-      const card = document.createElement("details");
-      card.className = "lf-prompt-item";
-      const head = document.createElement("summary");
-      head.textContent = "第 " + String(d.turn || 0).padStart(2, "0") + " 轮 · 输入";
-      const pre = document.createElement("pre");
-      pre.textContent = JSON.stringify({
-        system: d.system,
-        messages: d.messages,
-        tools: d.tools,
-      }, null, 2);
-      card.appendChild(head); card.appendChild(pre);
-      list.insertBefore(card, list.firstChild);
-      while (list.children.length > 30) list.removeChild(list.lastChild);
       return;
     }
     if (d.type === "end") {
       flowSetInvite("visit", "⌂ 让 Qwen 住进来");
       $("#lf-meta").textContent = "∅ · Qwen 已离开，家还在";
+      chatSys("〔家〕Qwen 已离开");
       return;
     }
   }

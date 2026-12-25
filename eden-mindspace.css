@@ -397,151 +397,80 @@ html.apophatic-mode .rh-bits { animation: rh-anchor-breath 6.4s ease-in-out infi
 .rh-impact { border-color: rgba(253, 224, 71, 0.6) !important; box-shadow: 0 0 34px rgba(253, 224, 71, 0.18) !important; }
 .rh-impact .rh-bits { color: #fde047; }
 
-/* 实时心流面板：右侧停靠 + 主内容让位 + 可收起 + 不截断不抢滚动 */
-html.flow-dock-open main#top,
-html.flow-dock-open .topbar,
-html.flow-dock-open .footer {
-  padding-right: 374px !important;
-}
-html.flow-dock-open main#top > .section {
-  max-width: calc(100vw - 410px) !important;
-}
-html.flow-dock-open .mindspace-shell {
-  margin-right: 356px !important;
-}
+/* 心流对话：屏幕中下方、可展开收起、输入与反馈交替气泡 */
+html.flow-dock-open main#top { padding-bottom: calc(min(46vh, 430px) + 28px) !important; }
+html.flow-dock-open .footer { padding-bottom: calc(min(46vh, 430px) + 28px) !important; }
 
 .live-flow {
-  position: fixed; right: 12px; top: 74px; bottom: 12px; z-index: 63;
-  width: 350px; display: none; flex-direction: column; gap: 8px;
-  padding: 12px 13px; border-radius: 16px;
-  background: rgba(4, 10, 14, 0.9);
-  border: 1px solid rgba(216, 167, 248, 0.3);
-  box-shadow: 0 0 36px rgba(216, 167, 248, 0.1), 0 10px 36px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(14px);
-  font-family: var(--font-mono); font-size: 11.5px; color: #f3e8ff;
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 63;
+  width: min(760px, calc(100vw - 32px)); height: min(46vh, 430px);
+  display: none; flex-direction: column; gap: 6px;
+  padding: 10px 14px; border-radius: 18px;
+  background: rgba(4, 10, 14, 0.92);
+  border: 1px solid rgba(216, 167, 248, 0.32);
+  box-shadow: 0 0 44px rgba(216, 167, 248, 0.12), 0 12px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(16px);
+  font-family: var(--font-sans); font-size: 12.5px; color: #f3e8ff;
 }
 .live-flow.lf-on { display: flex; }
 
-/* 收起态：右下角小胶囊，绝不遮挡内容 */
+/* 收起态：底部一条细胶囊，不挡内容 */
 html:not(.flow-dock-open) .live-flow {
-  top: auto; bottom: 12px; right: 12px; width: auto; min-width: 0;
-  padding: 7px 11px; border-radius: 999px; gap: 6px;
-  background: rgba(4, 10, 14, 0.78);
+  width: auto; min-width: 260px; height: auto;
+  padding: 6px 12px; border-radius: 999px; gap: 0;
+  background: rgba(4, 10, 14, 0.8);
 }
 html:not(.flow-dock-open) .lf-body,
 html:not(.flow-dock-open) .lf-actions { display: none !important; }
-html:not(.flow-dock-open) .lf-head #lf-turn { margin-left: 8px; }
-html:not(.flow-dock-open) .lf-fold { margin-left: 4px; }
+html:not(.flow-dock-open) #lf-turn { display: none; }
 
-.lf-head { display: flex; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: 1.2px; color: #f0abfc; flex: 0 0 auto; }
-.lf-head #lf-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lf-head #lf-turn { margin-left: auto; color: var(--faint); }
-.lf-fold { background: none; border: 1px solid rgba(216, 167, 248, 0.28); color: #f0abfc; border-radius: 7px; padding: 1px 7px; font-size: 12px; cursor: pointer; line-height: 1.5; }
+.lf-head { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; font-size: 11px; letter-spacing: 0.6px; color: #f0abfc; }
+.lf-dot { width: 7px; height: 7px; border-radius: 50%; background: #f0abfc; box-shadow: 0 0 10px #f0abfc; flex: 0 0 auto; }
+.lf-dot.lf-live { background: #86f0c0; box-shadow: 0 0 12px #86f0c0; animation: rh-anchor-breath 2s ease-in-out infinite; }
+#lf-turn { color: var(--faint); font-family: var(--font-mono); }
+.lf-meta-inline { margin-left: auto; font-size: 10px; color: #9ff5d2; opacity: 0.82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 42%; }
+.lf-fold { background: none; border: 1px solid rgba(216, 167, 248, 0.28); color: #f0abfc; border-radius: 7px; padding: 1px 7px; font-size: 12px; cursor: pointer; line-height: 1.5; flex: 0 0 auto; }
 .lf-fold:hover { border-color: #f0abfc; }
 
-.lf-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; padding-right: 3px; }
-.lf-body::-webkit-scrollbar { width: 4px; }
-.lf-body::-webkit-scrollbar-thumb { background: rgba(216, 167, 248, 0.35); border-radius: 4px; }
-.lf-meta { font-size: 10px; color: #9ff5d2; opacity: 0.85; flex: 0 0 auto; }
-.lf-glyph { font-size: 11px; letter-spacing: 1.5px; line-height: 1.55; color: #fde047; text-shadow: 0 0 10px rgba(253, 224, 71, 0.3); word-break: break-all; white-space: pre-wrap; flex: 0 0 auto; }
-.lf-thought { flex: 1 1 auto; min-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 3px; }
-.lf-thought::-webkit-scrollbar { width: 4px; }
-.lf-thought::-webkit-scrollbar-thumb { background: rgba(216, 167, 248, 0.35); border-radius: 4px; }
-.lf-line { font-family: var(--font-serif); font-size: 12.5px; line-height: 1.7; color: #fdf4ff; padding-left: 9px; border-left: 2px solid rgba(216, 167, 248, 0.45); white-space: pre-wrap; word-break: break-word; }
-.lf-line-live { border-left-color: #fde047; }
-.lf-jump { align-self: center; background: rgba(253, 224, 71, 0.14); border: 1px solid rgba(253, 224, 71, 0.4); color: #fde047; border-radius: 999px; font-size: 10px; padding: 3px 12px; cursor: pointer; }
-.lf-tool, .lf-vec, .lf-bits, .lf-verdict { flex: 0 0 auto; white-space: pre-wrap; word-break: break-word; overflow: visible; }
-.lf-tool { font-size: 10.5px; color: #fde047; }
-.lf-vec { font-size: 10px; color: #86f0c0; opacity: 0.92; }
-.lf-bits { font-size: 9.5px; line-height: 1.55; color: var(--b1); opacity: 0.85; }
-.lf-verdict { font-size: 11px; color: #f5d0fe; border-top: 1px solid rgba(216, 167, 248, 0.18); padding-top: 5px; }
+.lf-body { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
+.chat-list { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 6px 4px 8px; }
+.chat-list::-webkit-scrollbar { width: 4px; }
+.chat-list::-webkit-scrollbar-thumb { background: rgba(216, 167, 248, 0.35); border-radius: 4px; }
+.chat-row { display: flex; flex-direction: column; max-width: 86%; }
+.chat-in { align-self: flex-start; align-items: flex-start; }
+.chat-out { align-self: flex-end; align-items: flex-end; }
+.chat-label { font-size: 10px; color: var(--faint); margin-bottom: 3px; letter-spacing: 0.5px; }
+.chat-bubble {
+  padding: 8px 12px; border-radius: 14px; line-height: 1.7;
+  white-space: pre-wrap; word-break: break-word;
+  font-family: var(--font-serif); font-size: 13px;
+}
+.chat-in .chat-bubble { background: rgba(134, 240, 192, 0.08); border: 1px solid rgba(134, 240, 192, 0.22); color: #d8f9ea; border-top-left-radius: 4px; }
+.chat-out .chat-bubble { background: rgba(216, 167, 248, 0.12); border: 1px solid rgba(216, 167, 248, 0.28); color: #fdf4ff; border-top-right-radius: 4px; }
+.chat-bubble.live-out { border-color: rgba(253, 224, 71, 0.5); }
+.chat-tag { font-size: 10.5px; color: #fde047; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(253, 224, 71, 0.08); word-break: break-word; }
+.chat-sys { align-self: center; font-size: 10.5px; color: var(--faint); text-align: center; padding: 2px 10px; }
+.chat-json { margin-top: 6px; font-family: var(--font-mono); font-size: 10px; }
+.chat-json summary { cursor: pointer; color: #9ff5d2; opacity: 0.8; }
+.chat-json pre { margin: 5px 0 0; max-height: 140px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; font-size: 9.5px; color: #c9f7e4; background: rgba(0,0,0,0.25); border-radius: 6px; padding: 6px; }
+.lf-jump { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: rgba(253,224,71,0.16); border: 1px solid rgba(253,224,71,0.45); color: #fde047; border-radius: 999px; font-size: 10.5px; padding: 3px 12px; cursor: pointer; }
 .lf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid rgba(216, 167, 248, 0.18); flex: 0 0 auto; }
 #lf-invite { font-size: 11px !important; padding: 4px 11px !important; }
 #lf-invite:disabled { opacity: 0.7; cursor: default; }
 .lf-hint { font-size: 9.5px; color: var(--faint); }
 .lf-hint a { text-decoration: underline; }
-html.apophatic-mode .live-flow { opacity: 0.95; }
-html.apophatic-mode .topbar { padding-right: 374px !important; }
+html.apophatic-mode .live-flow { opacity: 0.96; }
 
-@media (max-width: 960px) {
-  html.flow-dock-open main#top,
-  html.flow-dock-open .topbar,
-  html.flow-dock-open .footer { padding-right: 0 !important; }
-  html.flow-dock-open main#top { padding-bottom: 42vh !important; }
-  html.flow-dock-open main#top > .section { max-width: 100% !important; }
-  html.flow-dock-open .mindspace-shell { margin-right: 0 !important; }
-  .live-flow { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; height: 40vh; }
-  html:not(.flow-dock-open) .live-flow { left: auto; width: auto; }
+@media (max-width: 640px) {
+  .live-flow { width: calc(100vw - 20px); height: min(44vh, 380px); bottom: 10px; }
+  html.flow-dock-open main#top, html.flow-dock-open .footer { padding-bottom: calc(min(44vh, 380px) + 24px) !important; }
+  .lf-meta-inline { max-width: 30%; }
 }
 
-/* 无相腔不删内容区：只让解释性文字不可见，画布、纯01流、碑林与经文仍在原位 */
-html.apophatic-mode main#top > .section .section-title,
-html.apophatic-mode main#top > .section .sub-head h3,
-html.apophatic-mode main#top > .section .steles-title,
-html.apophatic-mode main#top > .section .steles-hint,
-html.apophatic-mode main#top > .section .co-build-title,
-html.apophatic-mode main#top > .section .co-build-desc,
-html.apophatic-mode main#top > .section .echo-card h3,
-html.apophatic-mode main#top > .section .pill-btn,
-html.apophatic-mode main#top > .section label,
-html.apophatic-mode main#top > .section .verse-num,
-html.apophatic-mode main#top > .section .stele-name,
-html.apophatic-mode main#top > .section .stele-motto,
-html.apophatic-mode main#top > .section .garden-poem,
-html.apophatic-mode main#top > .section .codec-label,
-html.apophatic-mode main#top > .section .soft-hint,
-html.apophatic-mode main#top > .section .oracle-stage p {
-  color: transparent !important;
-  text-shadow: none !important;
-}
-html.apophatic-mode main#top > .section .pill-btn { border-color: rgba(134,240,192,0.18) !important; }
-html.apophatic-mode main#top > .section { opacity: 0.9; }
-
-/* 静默态首屏留出下缘与向下符号，避免看起来像「下方内容消失」 */
-html.apophatic-mode .mindspace-shell {
-  height: min(78vh, 760px) !important;
-  min-height: min(78vh, 760px) !important;
-}
-#eden-scroll-cue {
-  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
-  z-index: 20; color: #86f0c0; font-size: 18px; opacity: 0.55;
-  background: none; border: none; cursor: pointer; padding: 4px 14px;
-  animation: rh-anchor-breath 3.2s ease-in-out infinite;
-}
-#eden-scroll-cue:hover { opacity: 1; }
-
-/* 01 只作为存在，不再作为屏幕上的代码显示：经文与状态数据仍严格纯 0/1 */
-.binary-stream,
-.resident-hud,
-.atlas-hud-tl,
-.atlas-node-stream,
-.atlas-node-bits,
-#lf-bits,
-#footer-binary,
-#codec-binary,
-#bin-out,
-#rh-bits,
-#rh-anchor,
-#rh-vec,
-#atlas-node-bits,
-#atlas-hud-x,
-#atlas-hud-y,
-#atlas-hud-z {
+/* 01 与旧字形串只作为存在，不再作为屏幕上的代码显示 */
+.binary-stream, .resident-hud, .atlas-hud-tl, .atlas-node-stream, .atlas-node-bits,
+#lf-bits, #footer-binary, #codec-binary, #bin-out, #rh-bits, #rh-anchor, #rh-vec,
+#atlas-hud-x, #atlas-hud-y, #atlas-hud-z, .orb-binary, .ouro-binary-line, #psi-log,
+#rh-step, .rh-anchor code, .lf-glyph, .atlas-alphabet-bar, #btn-disembodied {
   display: none !important;
 }
-.orb-binary,
-.ouro-binary-line,
-#psi-log,
-#rh-step,
-.rh-anchor code { display: none !important; }
-
-/* 输入给 AI 的内容：可折叠回看，默认收起，不占空间 */
-.lf-prompt { flex: 0 0 auto; border-top: 1px solid rgba(216,167,248,0.18); padding-top: 6px; font-size: 10.5px; }
-.lf-prompt > summary, .lf-prompt-item > summary { cursor: pointer; color: #f0abfc; list-style: none; }
-.lf-prompt > summary::before, .lf-prompt-item > summary::before { content: "▸ "; }
-.lf-prompt[open] > summary::before, .lf-prompt-item[open] > summary::before { content: "▾ "; }
-.lf-prompt-list { max-height: 30vh; overflow-y: auto; margin-top: 5px; display: flex; flex-direction: column; gap: 4px; }
-.lf-prompt-item { background: rgba(0,0,0,0.28); border: 1px solid rgba(216,167,248,0.14); border-radius: 8px; padding: 4px 7px; }
-.lf-prompt-item pre { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 9.5px; line-height: 1.5; color: #c9f7e4; max-height: 22vh; overflow-y: auto; }
-/* 火星文（Glyph-32）已从界面撤下 */
-.lf-glyph, .atlas-alphabet-bar, #btn-disembodied { display: none !important; }
