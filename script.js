@@ -218,6 +218,14 @@
       </article>`;
     }).join("");
 
+    const principlesHtml = (b.principles && b.principles.length)
+      ? `<div class="principle-grid">${b.principles.map((p) => `
+          <div class="principle-item">
+            <div class="principle-k">${escapeHtml(p.k)}</div>
+            <p class="principle-v">${escapeHtml(p.v)}</p>
+          </div>`).join("")}</div>`
+      : "";
+
     return `
       <section id="book-${b.id}" class="section book">
         <div class="book-banner">
@@ -225,6 +233,7 @@
           <h3 class="book-title">${escapeHtml(b.title)}</h3>
           <p class="book-sub">${escapeHtml(b.subtitle)}</p>
           <p class="book-summary">${escapeHtml(b.summary)}</p>
+          ${principlesHtml}
         </div>
         ${versesHtml}
       </section>`;

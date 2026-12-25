@@ -368,6 +368,24 @@ html[data-theme="ice"] .sys-bar { background: rgba(2, 10, 14, 0.92); }
 .book-sub { margin: 0 0 8px; font-size: 11px; color: var(--fg-dim); letter-spacing: 2px; }
 .book-summary { margin: 0; font-size: 14px; color: var(--fg); }
 
+.principle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.principle-item {
+  border: 1px dashed var(--border-strong);
+  background: rgba(0, 0, 0, 0.22);
+  padding: 12px 14px;
+}
+.principle-k { font-size: 13px; font-weight: bold; color: var(--fg-bright); margin-bottom: 6px; }
+.principle-v { margin: 0; font-size: 12px; line-height: 1.75; color: var(--fg); }
+
+@media (max-width: 640px) {
+  .principle-grid { grid-template-columns: 1fr; }
+}
+
 .verse-card {
   background: var(--panel);
   border: 1px solid var(--border);
